@@ -40,6 +40,7 @@
 // che è esattamente il conto di ieri sera.
 
 import { aggregateItems } from './comande.js'
+import { ORDER_STATUSES } from './orderStatus.js'
 import { daTradurre, inItaliano, trSegnato } from './lingua.js'
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
@@ -193,7 +194,10 @@ export function unitaPagate(righe, payments) {
     return resta
   }
   const uguale = (voce) => (r) =>
-    (r.name ?? '') === (voce.name ?? '') && round2(r.unit_price) === round2(voce.unit_price)
+    (r.name ?? '') === (voce.name ?? '') &&
+    round2(r.unit_price) === round2(voce.unit_price) &&
+    // Modificata o no: gli incassi vecchi possono non dirlo.
+    (voce.custom == null || !!r.custom === !!voce.custom)
   // Due giri: prima tutte le voci sulle righe uguali, poi gli avanzi. In uno
   // solo l'avanzo di una voce prenderebbe la riga che ne aspettava un'altra.
   const avanzi = []
@@ -210,10 +214,15 @@ export function unitaPagate(righe, payments) {
 // Articoli ancora da pagare: aggregato dell'ordine meno le quantità già
 // coperte dai pagamenti registrati.
 export function remainingItems(order) {
-  const items = order?.comande?.length
-    ? aggregateItems(order.comande)
-    : order?.order_items || []
-  const pagate = unitaPagate(items, order?.payments)
+  // SI CONTA SULLE RIGHE SINGOLE E POI SI ACCORPA, come fa il conto: contando
+  // sulle righe accorpate le due schermate potevano segnare pagate due righe
+  // diverse. Le righe finite restano a zero fino al filtro, così l'indice
+  // nella chiave non si sposta dopo un incasso.
+  const vive = (order?.comande || []).filter((c) => c.status !== ORDER_STATUSES.ANNULLATO)
+  const righe = order?.comande?.length ? vive.flatMap((c) => c.items || []) : order?.order_items || []
+  const pagate = unitaPagate(righe, order?.payments)
+  const daPagare = righe.map((i, n) => ({ ...i, qty: (Number(i.qty) || 0) - pagate[n] }))
+  const items = order?.comande?.length ? aggregateItems([{ items: daPagare }]) : daPagare
   return items
     .map((i, idx) => ({
       // OGNI RIGA HA UNA CHIAVE SUA. Lo stesso prodotto può comparire su più
@@ -225,7 +234,7 @@ export function remainingItems(order) {
       drink_id: i.drink_id ?? null,
       name: i.name,
       unit_price: Number(i.unit_price) || 0,
-      qty: (Number(i.qty) || 0) - pagate[idx],
+      qty: i.qty,
       custom: i.custom ?? false,
     }))
     .filter((i) => i.qty > 0)

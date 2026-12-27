@@ -561,6 +561,13 @@ describe('un prodotto già pagato in parte e riordinato si può ancora incassare
     expect(remainingItems(o).map((r) => r.name)).toEqual(['Negroni'])
   })
 
+  it('conto e pagamento segnano pagata la stessa riga: quella con la nota no', () => {
+    const nota = negroni({ custom: true, note: 'poco ghiaccio' })
+    const o = conto([[negroni()], [nota], [negroni()]], paga(negroni({ qty: 2, custom: false })))
+    expect(remainingItems(o)).toEqual([expect.objectContaining({ custom: true, qty: 1 })])
+    expect(unitaPagate([negroni(), nota, negroni()], o.payments)).toEqual([1, 0, 1])
+  })
+
   it('una riga corretta dopo l’incasso resta pagata', () => {
     const o = conto([[negroni({ custom: true, unit_price: 9 })]], paga(negroni()))
     expect(remainingItems(o)).toEqual([])
