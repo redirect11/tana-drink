@@ -261,7 +261,7 @@ describe('la coda ordini in inglese (REQ-UI-039)', () => {
     globalThis.__drawerVero = true
     impostazioni = { ...impostazioni, ...CON_LICENZA }
     const { container } = montaCoda()
-    await screen.findByText('In service')
+    await screen.findByRole('link', { name: 'Tables' })
     const menu = container.querySelector('.bar-sidebar')
     for (const voce of ['Order queue', 'Till', 'Statistics', 'Inventory', 'Suppliers', 'Staff', 'Settings']) {
       expect(within(menu).getAllByText(voce).length).toBeGreaterThan(0)

@@ -113,6 +113,11 @@ fila non ci stanno. Si apre come pannello sopra la pagina, che resta dov'è.
   che si spostano interi. Chi trasloca guarda anche i **vecchi indirizzi**
   (`VECCHI_INDIRIZZI` in `sezioni.js`): una pagina che sparisce ne lascia in
   giro, una sottosezione no, perché le sottosezioni non stanno nell'URL.
+  E il 04/12/2026 i **Tavoli** (REQ-TAVOLI-003): la pianta della sala
+  risponde a «chi c'è a questo tavolo», la coda a «cosa c'è da fare». È
+  l'unica pagina che ha anche due schede in cima, «Ordini» e «Tavoli»,
+  chieste da Flavio: sono gli stessi conti guardati in due modi, e in
+  servizio si passa dall'una all'altra di continuo.
 - **Dentro una sottosezione, lista e dettaglio non sono un terzo livello di
   menu.** Una sottosezione può essere fatta di una lista che si apre su un
   dettaglio — le chiusure di cassa in Statistiche → Per serata: si tocca una

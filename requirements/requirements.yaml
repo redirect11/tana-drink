@@ -673,7 +673,7 @@ requirements:
     status: implemented
     generate_issue: false
     labels: [pagamenti, ux]
-    test_cases: [tests/unit/pagamento.test.js]
+    test_cases: [tests/unit/pagamento.test.js, tests/sistema/riordinoDopoPagamento.spec.js]
 
   - id: REQ-ORD-008
     title: "Un conto chiuso o annullato si può rimettere in corso"
@@ -10542,11 +10542,17 @@ requirements:
       ruoli e nella creazione dell'account, si legge accanto al livello, e
       non dà nessun permesso. Sta nei claim dell'utenza (`mansione`), che
       può scrivere solo un Livello A.
-    status: todo
+      FATTO (1.10.57-beta): anche nella storia dei conti e negli
+      avvisi della Function. Il proprio ruolo scritto si cambia, il proprio
+      livello no.
+    status: implemented
     generate_issue: true
     labels: [staff, ruoli]
     priority: P1
-    test_cases: []
+    test_cases:
+      - tests/component/UtentiTab.test.jsx
+      - tests/unit/utenze.test.js
+      - tests/unit/storiaOrdine.test.js
 
   - id: REQ-STAFF-022
     title: "A un utente sospeso non arrivano le notifiche"
@@ -10562,11 +10568,13 @@ requirements:
       per gli account eliminati. Se l'elenco delle utenze non risponde,
       l'avviso parte per tutti: uno in più si chiude, uno in meno è un
       drink che non parte.
-    status: todo
+      FATTO (1.10.57-beta): `senzaSospesi` in push-core.js.
+    status: implemented
     generate_issue: true
     labels: [staff, notifiche]
     priority: P1
-    test_cases: []
+    test_cases:
+      - tests/bdd/notify-staff-call.test.js
 
   - id: REQ-STAFF-014
     title: "La sala serve, non prepara: gli stati delle comande non li tocca"
@@ -17659,11 +17667,20 @@ requirements:
       la regia) la pagina segue il modulo «Menù digitale e tavoli», che la
       Tana ha già: nessuna licenza da riscrivere.
       Lavora in locale come la coda: la pianta si aggiorna all'istante.
-    status: todo
+      FATTO (1.10.57-beta): pagina «Tavoli» (TavoliTab), regole in
+      src/lib/sala.js, pianta in settings/bar.sala_tavoli. Il tavolo si
+      riconosce dal campo «Tavolo» del conto («4» e «Tavolo 4» sono lo
+      stesso); un tavolo scritto a mano che non è in pianta compare sotto.
+      Uscendo da un conto si torna alla schermata da cui si veniva. La sala
+      apre il conto dal menù dello staff, perché non ha il POS.
+    status: implemented
     generate_issue: true
     labels: [tavoli, coda, ristorante]
     priority: P2
-    test_cases: []
+    test_cases:
+      - tests/unit/sala.test.js
+      - tests/component/TavoliTab.test.jsx
+      - tests/sistema/tavoli.spec.js
 
   - id: REQ-MAG-057
     title: "Nella scheda del prodotto: scadenza, apertura e decadimento"
@@ -17686,11 +17703,16 @@ requirements:
       LOTTO: scadenza e apertura sono quindi del lotto (REQ-MAG-059), il
       decadimento, in giorni, del prodotto. L'avviso parte da sette giorni
       prima del «da consumare entro».
-    status: todo
+      FATTO (1.10.57-beta): caselle nella scheda ed elenco
+      «Scadenze» in cima ai prodotti (ScadenzeMagazzino).
+    status: implemented
     generate_issue: true
     labels: [magazzino, ristorante]
     priority: P2
-    test_cases: []
+    test_cases:
+      - tests/unit/lotti.test.js
+      - tests/component/ScadenzeMagazzino.test.jsx
+      - tests/component/InventoryManagerCard.test.jsx
 
   - id: REQ-MENU-045
     title: "«Oscura automaticamente» si sceglie sul prodotto di magazzino: a giacenza zero o sotto, le voci che lo usano escono dal menù dei clienti"
@@ -18031,11 +18053,17 @@ requirements:
       senza rete non si contraddicono, e una rettifica o un inventario
       riallineano i lotti da soli. La giacenza che nessun lotto spiega (la
       merce di prima di questa funzione) è «senza lotto» ed esce per prima.
-    status: todo
+      FATTO (1.10.57-beta): `lotti` sul prodotto (mappa per id) e sui
+      movimenti (elenco con le quantità).
+    status: implemented
     generate_issue: true
     labels: [magazzino, ristorante]
     priority: P1
-    test_cases: []
+    test_cases:
+      - tests/unit/lotti.test.js
+      - tests/unit/lottiInLocale.test.js
+      - tests/component/InventoryManagerCard.test.jsx
+      - tests/component/MovimentiProdotto.test.jsx
 
   - id: REQ-UI-036
     title: "L'app è accessibile: WCAG 2.1 AA su menù, home e gestionale, provata con axe nel collaudo, con la pagina «Accessibilità»"

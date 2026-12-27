@@ -22,16 +22,16 @@ fallire la suite, e un requisito che cita un test inesistente pure.
 
 | | Quante | Cosa vuol dire |
 |---|---|---|
-| ✅ | 317 | fatto e coperto dai test |
+| ✅ | 322 | fatto e coperto dai test |
 | ⚠️  | 15 | fatto ma nessun test lo verifica |
 | 🟡 | 9 | fatto a metà |
-| ⬜ | 52 | da fare |
+| ⬜ | 47 | da fare |
 | 🗑 | 8 | non più valido |
 
-**401 voci** in tutto. **341** descrivono il sistema com'è oggi e
-stanno in «[Cosa fa il sistema](#cosa-fa-il-sistema)»; **52** sono lavori
+**401 voci** in tutto. **346** descrivono il sistema com'è oggi e
+stanno in «[Cosa fa il sistema](#cosa-fa-il-sistema)»; **47** sono lavori
 previsti e stanno in un capitolo a parte, perché un impegno preso non è una
-cosa che l'app fa; **23** difetti noti sono ancora aperti.
+cosa che l'app fa; **22** difetti noti sono ancora aperti.
 
 Le voci ⚠️ sono la parte scomoda: funzionano, ma **nessun test le tiene**.
 Sono quelle che si rompono senza che nessuno se ne accorga, e vanno lette
@@ -46,15 +46,15 @@ come «vero oggi», non come «garantito».
 | [Pagamenti](#pagamenti) | 14 | 1 | Come si incassa: contanti, carta, SumUp, pagamenti parziali e separati. |
 | [La coda del banco](#la-coda-del-banco) | 9 | — | Quello che il banco vede mentre lavora: cosa c’è da fare adesso, e in che ordine. |
 | [Gruppi di conti](#gruppi-di-conti) | 4 | — | Più conti che vanno insieme — un tavolo, una comitiva — senza fonderli in uno. |
-| [Tavoli](#tavoli) | — | 3 | L’anagrafica dei tavoli e il modo in cui un ordine ci si aggancia. |
+| [Tavoli](#tavoli) | 1 | 2 | L’anagrafica dei tavoli e il modo in cui un ordine ci si aggancia. |
 | [Menù e catalogo](#menù-e-catalogo) | 40 | 2 | Il listino: drink, categorie, disponibilità, prezzi. |
-| [Magazzino](#magazzino) | 51 | 8 | Prodotti, ricette, scorte e consumi. Le quantità sono sempre in unità base. |
+| [Magazzino](#magazzino) | 53 | 6 | Prodotti, ricette, scorte e consumi. Le quantità sono sempre in unità base. |
 | [Cassa di serata e statistiche](#cassa-di-serata-e-statistiche) | 16 | 1 | La serata vista dai numeri: incassi, chiusura, statistiche, conti del locale. |
 | [Stampa](#stampa) | 20 | 1 | La stampante termica al banco: comande, scontrini, chiusure di cassa. |
 | [Vista cliente](#vista-cliente) | 10 | — | Quello che vede il cliente: vetrina, menù, stato del suo ordine. |
 | [Notifiche](#notifiche) | 4 | — | Le notifiche push: a chi arrivano, quando, e quando invece non devono arrivare. |
 | [Avvisi a schermo](#avvisi-a-schermo) | 2 | — | I messaggi a schermo dentro l’app — quelli che si leggono col vassoio in mano. |
-| [Persone: ruoli, utenze, ore](#persone-ruoli-utenze-ore) | 14 | 4 | Chi può fare cosa, chi è al banco, quante ore ha fatto e quanto prende. |
+| [Persone: ruoli, utenze, ore](#persone-ruoli-utenze-ore) | 16 | 2 | Chi può fare cosa, chi è al banco, quante ore ha fatto e quanto prende. |
 | [Sicurezza](#sicurezza) | 5 | 12 | Regole di accesso, App Check, e cosa protegge cosa. |
 | [Si lavora anche senza rete](#si-lavora-anche-senza-rete) | 6 | — | Cosa continua a funzionare quando la rete non c’è, e come lo si vede. |
 | [Dati e ambienti](#dati-e-ambienti) | 2 | — | Il modello dei dati, gli ambienti (test e produzione) e il modo di travasarli. |
@@ -75,9 +75,9 @@ gradino che descrive il sistema ha un livello di test che lo mette alla prova.
 | Livello | Cosa verifica | File di test |
 |---|---|---|
 | Accettazione | i bisogni del locale (UR-*), coi casi d'uso (UC-*) end-to-end | 0 |
-| Sistema | la specifica (REQ-*), sull'app intera | 15 |
-| Integrazione | l'architettura (ARC-*): i pezzi messi insieme | 202 |
-| Unità | il progetto di dettaglio: un modulo da solo | 197 |
+| Sistema | la specifica (REQ-*), sull'app intera | 17 |
+| Integrazione | l'architettura (ARC-*): i pezzi messi insieme | 205 |
+| Unità | il progetto di dettaglio: un modulo da solo | 199 |
 
 **24** bisogni del locale, **0** con un test di accettazione.
 **153** requisiti su 393 sono collegati a un bisogno;
@@ -604,7 +604,7 @@ Come si incassa: contanti, carta, SumUp, pagamenti parziali e separati.
 
 In fondo al conto c'era una riga sola: «Sconto e acconti già incassati −15,00 €». Quindici euro di che? Uno sconto, un acconto, con che metodo, per quali righe? Al banco, davanti al cliente che chiede, quella riga non risponde a niente. Ora sono righe distinte: lo sconto per conto suo, e ogni incasso col suo metodo e la sua ora. E si dice cosa copre. Un importo battuto a mano — «30 €» — NON copre nessuna riga: sono soldi lasciati sul conto, e si chiama ACCONTO. Chi paga scegliendo le righe copre esattamente quelle, e sotto l'incasso si leggono («2× Daiquiri · 1× Birra»). Non c'è una riga di istruzioni sopra le righe: a dire da dove viene il numero ci pensa l'etichetta sopra l'importo — «RIGHE SCELTE» o «IMPORTO A MANO» — che si legge nel momento in cui serve. Attribuire delle righe a un importo battuto a mano vorrebbe dire inventarselo: se servono attribuite, si scelgono nella schermata di pagamento — che è esattamente a cosa serve la selezione a sinistra.
 
-**Dove**: `src/lib/pagamento.js, src/components/OrderPosDetail.jsx, src/components/PaymentScreen.jsx` · **Serve**: [UR-002](#ur-002--quello-che-si-vede-a-schermo-è-il-conto-vero) · **Lo dimostrano**: `tests/unit/pagamento.test.js`
+**Dove**: `src/lib/pagamento.js, src/components/OrderPosDetail.jsx, src/components/PaymentScreen.jsx` · **Serve**: [UR-002](#ur-002--quello-che-si-vede-a-schermo-è-il-conto-vero) · **Lo dimostrano**: `tests/unit/pagamento.test.js`, `tests/sistema/riordinoDopoPagamento.spec.js`
 
 #### REQ-PAG-001 — Incasso in contanti, carta o acconto, anche senza rete
 
@@ -943,6 +943,28 @@ Un gruppo si salda in un colpo solo, in contanti o con carta, oppure si divide i
 Un conto già aperto può essere associato a un gruppo, spostato o tolto: capita che il tavolo si formi dopo il primo giro.
 
 **Dove**: `src/lib/api.js setOrderGroup` · ⚠️ **Nessun test lo verifica.**
+
+### Tavoli
+
+L’anagrafica dei tavoli e il modo in cui un ordine ci si aggancia.
+
+#### REQ-TAVOLI-003 — La sala in pianta: una schermata coi tavoli al loro posto, i loro conti e i loro ordini, e un editor per disporli
+
+Daniele, 16/11/2026, per l'uso nei ristoranti: «posizionamento grafico tavoli su CODA ORDINI in modalità vista dall'alto/occhio di falco». Nella coda, oltre all'elenco dei conti, una vista con la pianta della sala: ogni tavolo al suo posto, e su ciascuno quello che serve a chi lavora (il conto aperto, cosa aspetta, cosa è pronto). La pianta la disegna il gestore, mettendo i tavoli dell'anagrafica dove stanno.
+
+DECISO (Daniele, 16/11/2026): «I tavoli sarebbero gli ordini quindi fa esattamente quello che fa adesso. Al massimo si gestisce lo stato di libero/occupato per ora». Il tavolo in pianta è il conto: si legge e si tocca come la card della coda di oggi; in più, ogni tavolo dice se è libero o occupato. Una sala sola, per ora; forme e misure dei tavoli no, solo la posizione.
+
+PRECISATO LO STESSO GIORNO (Daniele, 16/11/2026): non dentro la coda, ma UNA SCHERMATA APPOSTA, «magari affianco a quella degli ordini (delivery/asporto)»: la Sala, dove si vedono i tavoli occupati, i loro conti, e gli ordini e i conti di quegli ordini; gli ordini senza tavolo (delivery, asporto) restano nella schermata degli ordini. E «un editor della sala dove posizionare i tavoli», una schermata sua. È un'opzione della versione per i ristoranti: sta nel modulo «ristorante» (REQ-LIC-019).
+
+RICHIESTO DA FLAVIO PER LA TANA (04/12/2026, passato da Daniele): «su pagina indipendente chiamata TAVOLI, ciò significa creare 2 tab separati ovvero ORDINI e TAVOLI». La pagina si chiama «Tavoli», ha la sua voce nel menu laterale e i due tab «Ordini» e «Tavoli» in cima alle due schermate. I tavoli della pianta (nome e posizione) stanno nelle impostazioni del locale: l'anagrafica col QR (REQ-TAVOLI-001) resta da fare.
+
+FINCHÉ IL MODULO «ristorante»
+
+NON C'È (REQ-LIC-019, da concordare con la regia) la pagina segue il modulo «Menù digitale e tavoli», che la Tana ha già: nessuna licenza da riscrivere. Lavora in locale come la coda: la pianta si aggiorna all'istante.
+
+FATTO (1.10.57-beta): pagina «Tavoli» (TavoliTab), regole in src/lib/sala.js, pianta in settings/bar.sala_tavoli. Il tavolo si riconosce dal campo «Tavolo» del conto («4» e «Tavolo 4» sono lo stesso); un tavolo scritto a mano che non è in pianta compare sotto. Uscendo da un conto si torna alla schermata da cui si veniva. La sala apre il conto dal menù dello staff, perché non ha il POS.
+
+**Dove**: `src/pages/BartenderPage.jsx (coda ordini), anagrafica dei tavoli (REQ-TAVOLI-001)` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi) · **Lo dimostrano**: `tests/unit/sala.test.js`, `tests/component/TavoliTab.test.jsx`, `tests/sistema/tavoli.spec.js`
 
 ### Menù e catalogo
 
@@ -2478,6 +2500,38 @@ OGNI RIGA MOSTRA PEZZI × PREZZO, ricalcolato a ogni battuta, e il netto in fond
 
 **Dove**: `src/components/OrdiniListaPanel.jsx (DialogoConsegna), src/index.css (.consegna-riga)` · **Lo dimostrano**: `tests/component/CaricoOrdine.test.jsx`
 
+#### REQ-MAG-057 — Nella scheda del prodotto: scadenza, apertura e decadimento
+
+Daniele, 16/11/2026, per l'uso nei ristoranti: «in PRODOTTI inserire in ogni prodotto le caselle:
+
+SCADENZA - APERTURA - DECADIMENTO». Lettura proposta:
+
+SCADENZA è la data di scadenza della confezione;
+
+APERTURA la data in cui la confezione è stata aperta;
+
+DECADIMENTO per quanti giorni il prodotto resta buono dopo l'apertura. Da apertura e decadimento si ricava il «da consumare entro».
+
+DECISO (Daniele, 16/11/2026): a una scadenza vicina o passata, «un avviso e un elenco» nel gestionale. Il prodotto NON esce dal menù da solo: «se il prodotto esce dal menu dovrebbe sempre deciderlo il gestore».
+
+DA CONFERMARE (proposta, senza risposta il 16/11): il decadimento è un dato del prodotto, scadenza e apertura sono della confezione in uso; l'apertura si registra dal gestionale.
+
+RICHIESTO DA FLAVIO (04/12/2026, passato da Daniele) insieme al LOTTO: scadenza e apertura sono quindi del lotto (REQ-MAG-059), il decadimento, in giorni, del prodotto. L'avviso parte da sette giorni prima del «da consumare entro».
+
+FATTO (1.10.57-beta): caselle nella scheda ed elenco «Scadenze» in cima ai prodotti (ScadenzeMagazzino).
+
+**Dove**: `scheda del prodotto di magazzino (InventoryManager), src/lib/inventory.js` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi) · **Lo dimostrano**: `tests/unit/lotti.test.js`, `tests/component/ScadenzeMagazzino.test.jsx`, `tests/component/InventoryManagerCard.test.jsx`
+
+#### REQ-MAG-059 — I lotti: ogni carico è un lotto, e il consumo scala il più vecchio
+
+Flavio, 04/12/2026 (passato da Daniele): «in PRODOTTI inserire in ogni prodotto le caselle LOTTO - SCADENZA - APERTURA - DECADIMENTO e nei movimenti del prodotto devono essere registrati i lotti, ovviamente in consumo si metterà il lotto più vecchio». Ogni carico (a mano, da consegna, da fattura, giacenza iniziale) registra un lotto con quantità e data; codice e scadenza si scrivono al carico a mano o dopo, dalla scheda. «Più vecchio» è il primo arrivato. Ogni movimento porta i lotti che ha toccato, con le quantità.
+
+IL RESIDUO DI UN LOTTO NON SI SCRIVE, SI RICAVA dalla giacenza: uscendo sempre il più vecchio, quello che resta sono gli ultimi arrivati. Così la vendita non fa una scrittura in più, due terminali senza rete non si contraddicono, e una rettifica o un inventario riallineano i lotti da soli. La giacenza che nessun lotto spiega (la merce di prima di questa funzione) è «senza lotto» ed esce per prima.
+
+FATTO (1.10.57-beta): `lotti` sul prodotto (mappa per id) e sui movimenti (elenco con le quantità).
+
+**Dove**: `src/lib/lotti.js, src/lib/api.js (carichi, scarichi, storni), InventoryManager (scheda e carico), MovimentiProdotto` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi) · **Lo dimostrano**: `tests/unit/lotti.test.js`, `tests/unit/lottiInLocale.test.js`, `tests/component/InventoryManagerCard.test.jsx`, `tests/component/MovimentiProdotto.test.jsx`
+
 ### Cassa di serata e statistiche
 
 La serata vista dai numeri: incassi, chiusura, statistiche, conti del locale.
@@ -3207,6 +3261,24 @@ Flavio, 30/10/2026 (audio): «in questo momento lo staff può solo ricevere una 
 Flavio, 30/10/2026 (audio, con la foto del conto #34): «lo staff non può modificare l'ordine, infatti non può togliere il Sipsmith più uno, lo posso fare solo io … devono avere la possibilità di modificare qualsiasi ordine». Con REQ-STAFF-014 le righe di una comanda già mandata al banco, per la sala, erano da leggere: il «−» restava spento e un drink sbagliato lo toglieva solo il banco. Ora la sala corregge le righe come il banco e con gli stessi limiti: finché la comanda è da fare o in preparazione, oppure sul conto riaperto; una comanda annullata o già servita resta com'è. Quello che la sala AGGIUNGE continua a nascere come comanda nuova (REQ-STAFF-014). Restano del banco annullare il conto, dividere una comanda, tornare indietro di uno stato e segnare le preparazioni. Le regole del database lo permettevano già: una comanda svuotata resta nell'array (`bartenderUpdateComanda`), quindi il numero delle comande non scende e il conto non diventa «annullato».
 
 **Dove**: `src/components/OrderPosDetail.jsx (confirmedLines, removable), src/lib/ruoli.js (puoGestireComande), firestore.rules (orders)` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente) · **Lo dimostrano**: `tests/component/OrderPosDetail.test.jsx`
+
+#### REQ-STAFF-021 — I ruoli si leggono «Livello A, B, C, D», e accanto si scrive a mano il ruolo della persona
+
+Flavio, 04/12/2026 (passato da Daniele): «sostituire le diciture Admin Bartender Staff Cliente con Livello A B C D lasciando inalterate le funzioni, inserire una casella di testo per scrivere manualmente il ruolo». Cambiano le parole a schermo: admin = Livello A, bartender = Livello B, staff = Livello C, cliente = Livello D. Il ruolo tecnico nei claim, le regole del database e i permessi restano quelli.
+
+IL RUOLO SCRITTO («Barman», «Responsabile di sala») è un testo libero, facoltativo, fino a 40 caratteri: si scrive in Utenti e ruoli e nella creazione dell'account, si legge accanto al livello, e non dà nessun permesso. Sta nei claim dell'utenza (`mansione`), che può scrivere solo un Livello A.
+
+FATTO (1.10.57-beta): anche nella storia dei conti e negli avvisi della Function. Il proprio ruolo scritto si cambia, il proprio livello no.
+
+**Dove**: `src/lib/ruoli.js, src/components/UtentiTab.jsx, src/lib/staffApi.js, functions/lib/staff-service.js` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente) · **Lo dimostrano**: `tests/component/UtentiTab.test.jsx`, `tests/unit/utenze.test.js`, `tests/unit/storiaOrdine.test.js`
+
+#### REQ-STAFF-022 — A un utente sospeso non arrivano le notifiche
+
+Flavio, 04/12/2026 (passato da Daniele): «impostare che quando un utente passa in modalità SOSPESO non gli devono arrivare le notifiche». La sospensione chiude l'accesso ma il telefono restava nella rubrica degli avvisi, e continuava a squillare a ogni ordine. Il controllo si fa all'invio, sulle utenze vere: vale anche per chi è stato sospeso prima di questa versione, e riattivando l'utente gli avvisi tornano senza registrare di nuovo il dispositivo. Vale anche per gli account eliminati. Se l'elenco delle utenze non risponde, l'avviso parte per tutti: uno in più si chiude, uno in meno è un drink che non parte.
+
+FATTO (1.10.57-beta): `senzaSospesi` in push-core.js.
+
+**Dove**: `functions/lib/push-core.js, functions/index.js (pushToStaff, notifyStaffCall)` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente) · **Lo dimostrano**: `tests/bdd/notify-staff-call.test.js`
 
 #### REQ-STAFF-014 — La sala serve, non prepara: gli stati delle comande non li tocca
 
@@ -4686,22 +4758,6 @@ Nella vista «Ordina dal menù» dello staff si possono inserire NOME e numero d
 
 **Dove**: `src/pages/MenuPage.jsx, src/components/OrderSummary.jsx`
 
-#### REQ-TAVOLI-003 — La sala in pianta: una schermata coi tavoli al loro posto, i loro conti e i loro ordini, e un editor per disporli
-
-Daniele, 16/11/2026, per l'uso nei ristoranti: «posizionamento grafico tavoli su CODA ORDINI in modalità vista dall'alto/occhio di falco». Nella coda, oltre all'elenco dei conti, una vista con la pianta della sala: ogni tavolo al suo posto, e su ciascuno quello che serve a chi lavora (il conto aperto, cosa aspetta, cosa è pronto). La pianta la disegna il gestore, mettendo i tavoli dell'anagrafica dove stanno.
-
-DECISO (Daniele, 16/11/2026): «I tavoli sarebbero gli ordini quindi fa esattamente quello che fa adesso. Al massimo si gestisce lo stato di libero/occupato per ora». Il tavolo in pianta è il conto: si legge e si tocca come la card della coda di oggi; in più, ogni tavolo dice se è libero o occupato. Una sala sola, per ora; forme e misure dei tavoli no, solo la posizione.
-
-PRECISATO LO STESSO GIORNO (Daniele, 16/11/2026): non dentro la coda, ma UNA SCHERMATA APPOSTA, «magari affianco a quella degli ordini (delivery/asporto)»: la Sala, dove si vedono i tavoli occupati, i loro conti, e gli ordini e i conti di quegli ordini; gli ordini senza tavolo (delivery, asporto) restano nella schermata degli ordini. E «un editor della sala dove posizionare i tavoli», una schermata sua. È un'opzione della versione per i ristoranti: sta nel modulo «ristorante» (REQ-LIC-019).
-
-RICHIESTO DA FLAVIO PER LA TANA (04/12/2026, passato da Daniele): «su pagina indipendente chiamata TAVOLI, ciò significa creare 2 tab separati ovvero ORDINI e TAVOLI». La pagina si chiama «Tavoli», ha la sua voce nel menu laterale e i due tab «Ordini» e «Tavoli» in cima alle due schermate. I tavoli della pianta (nome e posizione) stanno nelle impostazioni del locale: l'anagrafica col QR (REQ-TAVOLI-001) resta da fare.
-
-FINCHÉ IL MODULO «ristorante»
-
-NON C'È (REQ-LIC-019, da concordare con la regia) la pagina segue il modulo «Menù digitale e tavoli», che la Tana ha già: nessuna licenza da riscrivere. Lavora in locale come la coda: la pianta si aggiorna all'istante.
-
-**Dove**: `src/pages/BartenderPage.jsx (coda ordini), anagrafica dei tavoli (REQ-TAVOLI-001)` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi)
-
 ### Menù e catalogo
 
 #### REQ-MENU-044 — Il tema del locale veste anche la pagina iniziale, coi contatti, non solo il menù
@@ -4836,26 +4892,6 @@ NOTA DEL 20/08, dal giro di decisioni su REQ-MAG-025: il carico al ricevimento N
 
 **Dove**: `src/lib/warehouse.js, src/components/PurchaseOrdersPanel.jsx, src/lib/api.js`
 
-#### REQ-MAG-057 — Nella scheda del prodotto: scadenza, apertura e decadimento
-
-Daniele, 16/11/2026, per l'uso nei ristoranti: «in PRODOTTI inserire in ogni prodotto le caselle:
-
-SCADENZA - APERTURA - DECADIMENTO». Lettura proposta:
-
-SCADENZA è la data di scadenza della confezione;
-
-APERTURA la data in cui la confezione è stata aperta;
-
-DECADIMENTO per quanti giorni il prodotto resta buono dopo l'apertura. Da apertura e decadimento si ricava il «da consumare entro».
-
-DECISO (Daniele, 16/11/2026): a una scadenza vicina o passata, «un avviso e un elenco» nel gestionale. Il prodotto NON esce dal menù da solo: «se il prodotto esce dal menu dovrebbe sempre deciderlo il gestore».
-
-DA CONFERMARE (proposta, senza risposta il 16/11): il decadimento è un dato del prodotto, scadenza e apertura sono della confezione in uso; l'apertura si registra dal gestionale.
-
-RICHIESTO DA FLAVIO (04/12/2026, passato da Daniele) insieme al LOTTO: scadenza e apertura sono quindi del lotto (REQ-MAG-059), il decadimento, in giorni, del prodotto. L'avviso parte da sette giorni prima del «da consumare entro».
-
-**Dove**: `scheda del prodotto di magazzino (InventoryManager), src/lib/inventory.js` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi)
-
 #### REQ-MAG-058 — Il modulo «Product Tracking»: il prodotto entra in magazzino dal telefono, scansionando etichetta o codice a barre
 
 Daniele, 17/11/2026: «altro modulo da aggiungere è Product Tracking che in pratica ti consente di aggiungere all'inventario da smartphone direttamente scansionando l'etichetta del prodotto o il codice a barre per recuperare informazioni sulla scadenza, fornitore etc. Cerca KitchenTracker, dobbiamo fare quello che fa questa app». Un'app con quel nome esatto non si trova; la più vicina è KitchenTrace, HACCP per cucine professionali: si inquadra l'etichetta, l'app legge codice a barre e testo stampato (prodotto, fornitore, lotto, scadenza, allergeni) e chiede conferma dei valori incerti; i lotti si legano alle preparazioni, così un lotto richiamato si ritrova in pochi secondi.
@@ -4865,14 +4901,6 @@ PER NOI: dal telefono, nel carico del magazzino, si inquadra l'etichetta o il co
 DA DECIDERE con Daniele: il nome del modulo (proposta `tracciabilita`); se legge anche il testo dell'etichetta (con l'AI, che costa credito, o sul telefono) o solo il codice a barre; da dove vengono i dati di un codice sconosciuto (anagrafiche pubbliche come Open Food Facts, o niente); se tiene i lotti legati alle preparazioni e ai drink venduti (tracciabilità HACCP e richiami) o solo il carico; il prezzo; per chi (ristoranti, o anche i bar).
 
 **Dove**: `magazzino (carico, scheda prodotto), src/lib/licenza.js (MODULI_PREMIUM), la regia (elenco dei moduli)` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi)
-
-#### REQ-MAG-059 — I lotti: ogni carico è un lotto, e il consumo scala il più vecchio
-
-Flavio, 04/12/2026 (passato da Daniele): «in PRODOTTI inserire in ogni prodotto le caselle LOTTO - SCADENZA - APERTURA - DECADIMENTO e nei movimenti del prodotto devono essere registrati i lotti, ovviamente in consumo si metterà il lotto più vecchio». Ogni carico (a mano, da consegna, da fattura, giacenza iniziale) registra un lotto con quantità e data; codice e scadenza si scrivono al carico a mano o dopo, dalla scheda. «Più vecchio» è il primo arrivato. Ogni movimento porta i lotti che ha toccato, con le quantità.
-
-IL RESIDUO DI UN LOTTO NON SI SCRIVE, SI RICAVA dalla giacenza: uscendo sempre il più vecchio, quello che resta sono gli ultimi arrivati. Così la vendita non fa una scrittura in più, due terminali senza rete non si contraddicono, e una rettifica o un inventario riallineano i lotti da soli. La giacenza che nessun lotto spiega (la merce di prima di questa funzione) è «senza lotto» ed esce per prima.
-
-**Dove**: `src/lib/lotti.js, src/lib/api.js (carichi, scarichi, storni), InventoryManager (scheda e carico), MovimentiProdotto` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi)
 
 ### Cassa di serata e statistiche
 
@@ -4965,20 +4993,6 @@ COSA SERVE: chi e' stato scelto all'apertura della cassa diventa la persona che 
 DA PENSARE CON CALMA, ed e' il motivo per cui e' un requisito a parte e non una riga in piu': si tocca il documento degli ORDINI, che e' il cuore della serata, e il badge delle ore, che diventa paga. Vanno decisi anche i casi di bordo: il conto aperto prima di cambiare persona resta firmato com'era, e il turno aperto da `clockIn` va chiuso e riaperto quando cambia chi lavora, oppure no?
 
 **Dove**: `src/components/OrderPosDetail.jsx (placedBy), src/App.jsx (impostaUtenteStampante, clockIn), src/pages/MenuPage.jsx`
-
-#### REQ-STAFF-021 — I ruoli si leggono «Livello A, B, C, D», e accanto si scrive a mano il ruolo della persona
-
-Flavio, 04/12/2026 (passato da Daniele): «sostituire le diciture Admin Bartender Staff Cliente con Livello A B C D lasciando inalterate le funzioni, inserire una casella di testo per scrivere manualmente il ruolo». Cambiano le parole a schermo: admin = Livello A, bartender = Livello B, staff = Livello C, cliente = Livello D. Il ruolo tecnico nei claim, le regole del database e i permessi restano quelli.
-
-IL RUOLO SCRITTO («Barman», «Responsabile di sala») è un testo libero, facoltativo, fino a 40 caratteri: si scrive in Utenti e ruoli e nella creazione dell'account, si legge accanto al livello, e non dà nessun permesso. Sta nei claim dell'utenza (`mansione`), che può scrivere solo un Livello A.
-
-**Dove**: `src/lib/ruoli.js, src/components/UtentiTab.jsx, src/lib/staffApi.js, functions/lib/staff-service.js` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente)
-
-#### REQ-STAFF-022 — A un utente sospeso non arrivano le notifiche
-
-Flavio, 04/12/2026 (passato da Daniele): «impostare che quando un utente passa in modalità SOSPESO non gli devono arrivare le notifiche». La sospensione chiude l'accesso ma il telefono restava nella rubrica degli avvisi, e continuava a squillare a ogni ordine. Il controllo si fa all'invio, sulle utenze vere: vale anche per chi è stato sospeso prima di questa versione, e riattivando l'utente gli avvisi tornano senza registrare di nuovo il dispositivo. Vale anche per gli account eliminati. Se l'elenco delle utenze non risponde, l'avviso parte per tutti: uno in più si chiude, uno in meno è un drink che non parte.
-
-**Dove**: `functions/lib/push-core.js, functions/index.js (pushToStaff, notifyStaffCall)` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente)
 
 ### Sicurezza
 
@@ -5318,7 +5332,6 @@ della correzione è il test citato nel requisito della sua area.
 | 🔴 | [BUG-174](#bug-174--i-conti-in-lavorazione-si-leggono-senza-accesso-interi-con-lemail-di-chi-li-ha-battuti-il-token-delle-notifiche-e-le-note-terzo-passo-di-bug-093) — I conti in lavorazione si leggono senza accesso interi, con l'email di chi li ha battuti, il token delle notifiche e le note (terzo passo di BUG-093) | media | P2 |
 | 🔴 | [BUG-175](#bug-175--le-paghe-dello-staff-le-legge-ogni-bartender-non-solo-ladmin) — Le paghe dello staff le legge ogni bartender, non solo l'admin | media | P2 |
 | 🔴 | [BUG-176](#bug-176--esporta-tutto-lo-può-fare-anche-il-bartender-e-non-resta-traccia-di-chi-ha-esportato) — «Esporta tutto» lo può fare anche il bartender, e non resta traccia di chi ha esportato | media | P2 |
-| 🔴 | [BUG-177](#bug-177--un-drink-già-pagato-in-parte-e-riordinato-non-compare-nel-pagamento-si-rischia-di-non-farselo-pagare) — Un drink già pagato in parte e riordinato non compare nel pagamento: si rischia di non farselo pagare | grave | P0 |
 
 🔴 succede **in produzione**, cioè al banco. `·` no. `?` non si sa ancora.
 
@@ -5521,16 +5534,6 @@ Dall'analisi dei dati personali per la regia (17/11/2026, punto 8), registrato s
 LA CORREZIONE: esportazione all'admin, con una riga di registro (chi, quando) che l'admin vede. È il pezzo che REQ-SIC-014 (l'esportazione completa del titolare) dà per scontato.
 
 **Dove**: `src/components/BackupPanel.jsx, src/lib/backup.js, src/lib/sezioni.js:65` · **Tradisce**: [REQ-DATI-001](#req-dati-001--backup-ed-esportazione-di-tutto-il-database), [REQ-SIC-014](#req-sic-014--il-titolare-esporta-tutti-i-dati-del-locale-in-ogni-momento)
-
-#### BUG-177 — Un drink già pagato in parte e riordinato non compare nel pagamento: si rischia di non farselo pagare
-
-Vocale di Flavio del 04/12/2026: un conto con tre Tennent's, due Negroni e una Ceres; pagati a parte due Negroni e una Tennent's, si aggiunge un altro Negroni, e nella colonna di sinistra del pagamento quel Negroni non c'è: «ci potrei appizzare dei soldi».
-
-LA CAUSA: la quantità già pagata di un prodotto veniva tolta da OGNI sua riga, invece che una volta sola. Le righe dei drink normali si sommano in una e il conto torna; quelle MODIFICATE (nota, ricetta o prezzo) restano separate, e ognuna perdeva tutto il pagato: due pagati meno la riga nuova da uno fa meno uno, e la riga spariva. Il totale dovuto restava giusto: mancava la voce da scegliere, quindi dividendo il conto quel drink non lo chiedeva nessuno.
-
-LA CORREZIONE: ogni unità pagata si consuma una volta, prima sulla riga uguale a quella pagata (stesso nome e prezzo), poi sulle altre dello stesso prodotto. La stessa funzione serve il conto e il pagamento.
-
-**Dove**: `src/lib/pagamento.js (remainingItems), src/components/OrderPosDetail.jsx (righe pagate)` · **Tradisce**: [REQ-PAG-010](#req-pag-010--si-vede-che-cosa-è-stato-pagato-e-cosa-copre)
 
 ## Non più valido
 

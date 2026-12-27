@@ -136,6 +136,9 @@ import { ricordaRuolo } from '../lib/ruoloLocale.js'
 import { paidAmount, orderTotal, scontoTotale } from '../lib/pagamento.js'
 import { businessDayKey, businessDayLabel, businessDayShort } from '../lib/businessDay.js'
 import { isAwaitingPayment } from '../lib/payments.js'
+import { ricordaVistaConti } from '../lib/vistaConti.js'
+import SchedeConti from '../components/SchedeConti.jsx'
+import TavoliTab from '../components/TavoliTab.jsx'
 import { readerCheckout, readerTerminate } from '../lib/paymentsApi.js'
 import { sumupAttivo, menuDigitaleAttivo } from '../lib/licenza.js'
 import { ensureNotificationPermission, notify } from '../lib/notify.js'
@@ -348,7 +351,7 @@ export default function BartenderPage() {
   // — collegamento salvato, indirizzo battuto — si ritrova sulla coda,
   // senza una schermata che si apre per dirgli «non puoi».
   const tabEffettivo = !isGestore(role)
-    ? tab === 'servizio' || tab === 'stampante'
+    ? tab === 'servizio' || tab === 'stampante' || (tab === 'tavoli' && sezioneConsentita(tab, role, impostazioni))
       ? tab
       : 'coda'
     : sezioneConsentita(tab, role, impostazioni)
@@ -378,6 +381,7 @@ export default function BartenderPage() {
             (vedi App.jsx): dentro la pagina si mangiava la prima riga di
             contenuto in ogni sezione. */}
         {tabEffettivo === 'coda' && <OrderQueue mieiIniziale={salaMiei} gestore={isGestore(role)} ruolo={role} />}
+        {tabEffettivo === 'tavoli' && <TavoliTab gestore={isGestore(role)} />}
         {/* «Da servire»: la sezione della sala (drink pronti da portare). */}
         {tabEffettivo === 'servizio' && <ServiceQueue />}
         {tabEffettivo === 'pagamenti' && <CassaTab />}
@@ -635,6 +639,8 @@ function OrderQueue({ mieiIniziale = false, gestore = false, ruolo = null }) {
   // La scheda attiva quando gli stati di servizio sono SPENTI: in corso,
   // chiusi o annullati — le stesse voci della griglia.
   const [tabSemplice, setTabSemplice] = useState('attivi')
+  // Uscendo da un conto si torna qui e non ai tavoli (REQ-TAVOLI-003).
+  useEffect(() => ricordaVistaConti('coda'), [])
   // Quale card delle corsie ha le azioni aperte: una alla volta, se no la
   // colonna diventa un muro di tasti.
   const [corsiaAperta, setCorsiaAperta] = useState(null)
@@ -2758,7 +2764,7 @@ function OrderQueue({ mieiIniziale = false, gestore = false, ruolo = null }) {
             <Icona nome="menu_laterale" gruppo="tasti" />
           </button>
           <div className="board-title">
-            <strong>{tr('In servizio')}</strong>
+            <SchedeConti attiva="coda" impostazioni={settings} altrimenti={<strong>{tr('In servizio')}</strong>} />
           </div>
           {/* LA RICERCA, E SUL TELEFONO I DUE TASTINI CON LEI. Da tablet in
               su questo guscio non esiste (`display: contents`) e il campo
@@ -2931,6 +2937,7 @@ function OrderQueue({ mieiIniziale = false, gestore = false, ruolo = null }) {
         </div>
       ) : (
         <>
+          <SchedeConti attiva="coda" impostazioni={settings} />
           <div className="card">
             <strong>{tr('Oggi')}</strong>
             <div className="muted">

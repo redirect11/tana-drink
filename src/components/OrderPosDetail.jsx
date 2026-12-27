@@ -66,6 +66,7 @@ import {
   firmaRigheAccesa,
   firmaDi,
 } from '../lib/comande.js'
+import { indirizzoConti } from '../lib/vistaConti.js'
 import { paidAmount, dettaglioIncassi, scontoTotale, unitaPagate } from '../lib/pagamento.js'
 import { aggiunteInComandaNuova, isPersonale, puoGestireComande, puoSegnare } from '../lib/ruoli.js'
 import { spegnibile } from '../lib/sensoriDnd.js'
@@ -354,6 +355,8 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
   // quel conto, così il gruppo si paga tutto insieme.
   const [params] = useSearchParams()
   const groupParam = isNew ? params.get('group') || '' : ''
+  // Dalla pianta dei tavoli (REQ-TAVOLI-003) si arriva da /pos?tavolo=<nome>.
+  const tavoloParam = isNew ? params.get('tavolo') || '' : ''
   const [groups, setGroups] = useState([])
   const [groupId, setGroupId] = useState(groupParam || order?.group_id || '')
   const [pickGroup, setPickGroup] = useState(false)
@@ -1317,7 +1320,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
       // da sé dopo un `await flushAll()` — un'attesa prima dell'esito di un
       // gesto, che senza rete non torna — e doveva difendersi dalle uscite
       // in quel mentre.
-      navigate('/bar')
+      navigate(indirizzoConti())
     }, 400) // respiro: evita di annullare durante una sostituzione di riga
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1580,7 +1583,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
       prodotti: drinks || [],
     })
     setNuovaRicetta(null)
-    navigate('/bar')
+    navigate(indirizzoConti())
   }
 
   const applyEdit = ({ name, price, recipe_items, note }) => {
@@ -1917,7 +1920,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
         .catch((e) => toastError(tr('Nome non salvato: {errore}', { errore: e.message })))
     }
     setInfo({ customer_name: '', table_label: '', note: '' })
-    navigate('/bar')
+    navigate(indirizzoConti())
   }
 
   // "Invia" manda la COMANDA al banco (non lo scontrino del cliente): si
@@ -1969,7 +1972,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
     // coda e basta, senza far confermare una cosa che non succede.
     if (isNew && !conRighe) {
       ricordaContoInCorso(null)
-      navigate('/bar')
+      navigate(indirizzoConti())
       return
     }
     setConfirmCancel(true)
@@ -2069,7 +2072,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
   // ── Info conto ──
   const [info, setInfo] = useState({
     customer_name: order?.customer_name || '',
-    table_label: order?.table_label || '',
+    table_label: order?.table_label || tavoloParam,
     note: order?.note || '',
   })
   const [showInfo, setShowInfo] = useState(false) // popup dati conto
@@ -2178,18 +2181,18 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
       // Un conto vuoto lo annulla l'uscita (REQ-ORD-025): chiedergli il nome
       // vorrebbe dire battezzare un conto che sta per sparire.
       if (!contoVuoto && createdInPlace && !nameAskedRef.current && needsName(order)) return askNameThenExit()
-      return navigate('/bar')
+      return navigate(indirizzoConti())
     }
     // Nulla ancora creato (uscita prima dell'auto-creazione): il conto si crea
     // ORA, ma NON SI ASPETTA. Prima si aspettava che fosse nato per sapere se
     // chiedere il nome — e siccome il nome lo si sa già da qui (è quello che
     // si è scritto, o non si è scritto, in questa schermata), l'unica cosa
     // che quell'attesa produceva era il box che compariva in ritardo.
-    if (draftCount === 0) return navigate('/bar')
+    if (draftCount === 0) return navigate(indirizzoConti())
     createFromDraftRef.current()
     const senzaNome = !info.customer_name.trim() && !info.table_label.trim()
     if (!nameAskedRef.current && senzaNome) return askNameThenExit()
-    navigate('/bar')
+    navigate(indirizzoConti())
   }
 
   // In creazione si mostra GIÀ il progressivo che l'ordine avrà (letto dal
@@ -3657,7 +3660,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
             Promise.resolve(order?.id || payIdRef.current)
               .then((id) => id && nascondiOrdine(id))
               .catch(() => {})
-            navigate('/bar')
+            navigate(indirizzoConti())
           }}
           onBeforePay={async () => {
             // Prima dell'incasso parte TUTTO quello che è a schermo: la
@@ -3811,7 +3814,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
                   return cancelOrder(o.id, { by: 'bartender' })
                 })
                 .catch((e) => toastError(tr('Annullo non riuscito: {errore}', { errore: e.message })))
-              return navigate('/bar')
+              return navigate(indirizzoConti())
             }
             cancelOrder(order.id, { by: 'bartender' }).catch((e) => {
               // Non è andata: torni a vederlo in coda, com'è giusto.
@@ -3826,7 +3829,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
             // e a rischiare di batterci sopra. Come quando si svuota da sé.
             // La scrittura prosegue per conto suo: se fallisce lo dice il
             // toast, ma la coda è già lì.
-            navigate('/bar')
+            navigate(indirizzoConti())
           }}
         />
       )}

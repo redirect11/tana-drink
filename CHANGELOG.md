@@ -1,5 +1,39 @@
 # Cosa è cambiato
 
+## 1.10.57-beta — in lavorazione
+
+### Il conto
+
+- **Un drink già pagato in parte e riordinato torna nel pagamento.** Con due
+  Negroni modificati (nota, ricetta o prezzo) già pagati, il terzo non
+  compariva nella colonna di sinistra e si rischiava di non farselo pagare
+  (BUG-177).
+
+### I tavoli
+
+- **La pagina «Tavoli»**, accanto agli ordini: la sala vista dall'alto, ogni
+  tavolo libero o occupato, con quanto c'è da incassare e cosa è pronto. Un
+  tavolo libero apre un conto col tavolo già scritto, uno occupato mostra i
+  suoi conti. «Disponi i tavoli» per aggiungerli e metterli al loro posto
+  (REQ-TAVOLI-003).
+
+### Il magazzino
+
+- **Lotto, scadenza, apertura e decadimento** nella scheda del prodotto;
+  lotto e scadenza anche al carico. Ogni carico è un lotto, il consumo scala
+  il più vecchio e i movimenti dicono quali lotti hanno toccato
+  (REQ-MAG-059).
+- **«Scadenze»** in cima ai prodotti: quello che è scaduto o scade entro
+  sette giorni (REQ-MAG-057).
+
+### Il personale
+
+- **Livello A, B, C e D** al posto di Admin, Bartender, Staff e Cliente. I
+  permessi non cambiano. Accanto al livello si può scrivere il ruolo della
+  persona, per esempio «Responsabile di sala» (REQ-STAFF-021).
+- **A un utente sospeso non arrivano più le notifiche**, nemmeno se è stato
+  sospeso prima di questa versione (REQ-STAFF-022).
+
 ## 1.10.56 — 19 novembre 2026 (produzione)
 
 Provata sul test come 1.10.52-beta … 1.10.56-beta. Porta in produzione
