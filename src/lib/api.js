@@ -110,6 +110,7 @@ import {
 } from './pagamento.js'
 import { coloreAutomatico, coloreValido } from './coloriConto.js'
 import { hoursBetweenIso, shiftDay } from './ore.js'
+import { nuovoLotto, nuovoIdLotto, lottiMossi, lottiDaTogliere } from './lotti.js'
 import { MOTIVI_DI_CARICO } from './magazzinoPeriodo.js'
 import { businessDayKey, coverageStart, DEFAULT_CUTOFF_HOUR } from './businessDay.js'
 import { ORARIO_PREDEFINITO } from './orario.js'
@@ -294,6 +295,10 @@ function mapItem(snap) {
     // quindi porta solo quello che l'ordine sapeva. Non è la lista «da
     // sistemare» del travaso, che blocca il magazzino: qui non blocca niente.
     scheda_da_completare: i.scheda_da_completare === true,
+    // I LOTTI (REQ-MAG-059) e i giorni in cui il prodotto resta buono da
+    // aperto (REQ-MAG-057): vedi lib/lotti.js.
+    lotti: i.lotti && typeof i.lotti === 'object' ? i.lotti : {},
+    decadimento_giorni: i.decadimento_giorni != null ? Number(i.decadimento_giorni) : null,
     created_at: toIso(i.created_at),
   })
 }
@@ -309,6 +314,7 @@ function mapMovement(snap) {
     unit: m.unit ?? null,
     reason: m.reason ?? null,
     order_id: m.order_id ?? null,
+    lotti: Array.isArray(m.lotti) ? m.lotti : [],
     created_at: toIso(m.created_at),
   }
 }
@@ -1293,10 +1299,36 @@ function nonEsistePiu(errore) {
 // fanno col contenuto reale, e il tasto per scaricare non lo vuole. Un
 // numero negativo qui è un errore, non un'altra funzione: la merce che
 // torna al fornitore ha la sua, `resoAlFornitore`, qui sotto.
-export function loadStock(item, qty, { reason = 'carico' } = {}) {
+// `lotto` porta codice e scadenza, se chi carica li ha scritti: il lotto
+// nasce comunque (REQ-MAG-059), se no il più vecchio non si saprebbe.
+export function loadStock(item, qty, { reason = 'carico', lotto = null } = {}) {
   const delta = Number(qty)
   if (!(delta > 0)) throw new Error('Il carico si fa con un numero maggiore di zero.')
-  return movimentoDiMagazzino(item, delta, reason)
+  return movimentoDiMagazzino(item, delta, reason, lotto)
+}
+
+// IL LOTTO DI UN CARICO, nelle tre forme che servono: la patch del prodotto
+// (col suo percorso, così due carichi insieme non si cancellano), il campo
+// del movimento e la mappa composta in memoria per chi non rilegge.
+function lottoDelCarico(cur, qty, dati = null) {
+  const id = nuovoIdLotto()
+  const lotto = nuovoLotto({ ...(dati || {}), qty, caricato_il: new Date().toISOString() })
+  const via = lottiDaTogliere(cur)
+  const lotti = { ...(cur?.lotti || {}), [id]: lotto }
+  for (const v of via) delete lotti[v]
+  return {
+    patch: { [`lotti.${id}`]: lotto, ...Object.fromEntries(via.map((v) => [`lotti.${v}`, deleteField()])) },
+    movimento: { lotti: [{ id, codice: lotto.codice, qty: lotto.qty }] },
+    lotti,
+  }
+}
+
+// I lotti toccati da un'uscita, da uno storno o da una rettifica: dal più
+// vecchio, ricavati dalla giacenza (lib/lotti.js). Un prodotto senza lotti
+// non porta il campo.
+function campoLotti(cur, delta, giacenza) {
+  const lotti = lottiMossi(cur, delta, giacenza)
+  return lotti.length ? { lotti } : {}
 }
 
 // ── IL RESO AL FORNITORE, cioè IL CARICO IN NEGATIVO (REQ-MAG-053) ───
@@ -1318,11 +1350,12 @@ export function resoAlFornitore(item, qty) {
 // Il movimento a mano, nei due versi: la giacenza si sposta con `increment`
 // (commutativo, si accoda offline) e il movimento lo dice col segno nel
 // tipo, la quantità sempre positiva come tutti gli altri.
-function movimentoDiMagazzino(item, delta, reason) {
+function movimentoDiMagazzino(item, delta, reason, datiLotto = null) {
   const cur = articoloScrivibileInMano(item)
   const partenza = Number(cur.stock) || 0
+  const carico = delta > 0 ? lottoDelCarico(cur, delta, datiLotto) : null
   bgWrite(
-    () => updateDoc(doc(db, 'inventory_items', cur.id), { stock: increment(delta) }),
+    () => updateDoc(doc(db, 'inventory_items', cur.id), { stock: increment(delta), ...(carico?.patch || {}) }),
     delta > 0 ? 'carico scorta' : 'reso scorta'
   )
   bgWrite(
@@ -1334,11 +1367,12 @@ function movimentoDiMagazzino(item, delta, reason) {
         qty: Math.abs(delta),
         unit: cur.unit ?? null,
         reason,
+        ...(carico ? carico.movimento : campoLotti(cur, delta)),
         created_at: serverTimestamp(),
       }),
     'movimento scorta'
   )
-  return { ...cur, stock: partenza + delta }
+  return { ...cur, stock: partenza + delta, ...(carico ? { lotti: carico.lotti } : {}) }
 }
 
 // Carico a confezioni: aggiunge `count` bottiglie piene (+ eventuale bottiglia
@@ -1402,6 +1436,7 @@ export function registraConteggio(item, contato) {
     qty: Math.abs(diff),
     unit: cur.unit ?? null,
     reason: 'conta',
+    ...campoLotti(cur, diff),
   }
   bgWrite(() => addDoc(movementsCol, { ...movimento, created_at: serverTimestamp() }), 'movimento conteggio')
   // Si restituisce il movimento così come è stato scritto, con l'ora di
@@ -1438,6 +1473,7 @@ export async function adjustStock(itemId, newStock) {
       qty: Math.abs(delta),
       unit: cur.unit ?? null,
       reason: 'rettifica',
+      ...campoLotti(cur, delta),
       created_at: serverTimestamp(),
     })
   }
@@ -1682,6 +1718,7 @@ export async function closeStockCount(id, { lines, riapri = false }) {
       qty: Math.abs(l.diff),
       unit: cur.unit ?? null,
       reason: 'conta',
+      ...campoLotti(cur, l.diff),
       created_at: serverTimestamp(),
     })
   }
@@ -2047,8 +2084,12 @@ function registraAcquisto({
   // (REQ-MAG-032) sono i suoi valori di partenza, perché `increment()` non ha
   // niente da incrementare su un documento che non esiste.
   const patch = {}
+  const carico = carica ? lottoDelCarico(articolo, addQty) : null
   if (carica) {
     patch.stock = nasce ? addQty : increment(addQty)
+    // Su un documento che nasce i percorsi col punto non valgono: la mappa
+    // si scrive intera.
+    Object.assign(patch, nasce ? { lotti: carico.lotti } : carico.patch)
     if (bottles_total != null) patch.bottles_total = bottles_total
   }
   // IL COSTO DEL PRODOTTO RESTA UN NUMERO SOLO: l'ultimo effettivamente
@@ -2082,6 +2123,7 @@ function registraAcquisto({
           qty: addQty,
           unit: articolo.unit ?? null,
           reason: motivo,
+          ...carico.movimento,
           created_at: serverTimestamp(),
         }),
       `movimento ${motivo}`
@@ -4863,6 +4905,7 @@ function riallineaInSottofondo(orderId, comandaId) {
           qty: Math.abs(d.delta),
           unit: curItem.unit ?? null,
           reason: 'modifica ordine',
+          ...campoLotti(curItem, -scarico),
           order_id: orderId,
           created_at: serverTimestamp(),
         }), 'movimento scorta')
@@ -4894,13 +4937,19 @@ async function depleteComandeInventory(entries) {
   // Un movimento per comanda/ingrediente; la giacenza cala una volta per
   // ingrediente con il delta cumulato (increment: sicuro anche offline).
   const delta = {}
+  // I lotti si guardano con la giacenza che cala riga dopo riga: due drink
+  // dello stesso conto possono finire un lotto e cominciarne un altro.
+  const uscito = {}
   for (const p of plans) {
     for (const c of p.consumption) {
       const cur = itemsById[c.inventory_item_id]
       if (!cur) continue
       // Dalla ricetta alla giacenza: le unità possono non coincidere.
-      delta[c.inventory_item_id] =
-        (delta[c.inventory_item_id] || 0) + qtyInStockUnit(c.qty, c.unit, cur)
+      const scarico = qtyInStockUnit(c.qty, c.unit, cur)
+      const giacenza = (Number(cur.stock) || 0) - (uscito[c.inventory_item_id] || 0)
+      uscito[c.inventory_item_id] = (uscito[c.inventory_item_id] || 0) + scarico
+      delta[c.inventory_item_id] = (delta[c.inventory_item_id] || 0) + scarico
+      const lotti = campoLotti(cur, -scarico, giacenza)
       bgWrite(() => addDoc(movementsCol, {
         item_id: c.inventory_item_id,
         item_name: cur.name,
@@ -4910,6 +4959,7 @@ async function depleteComandeInventory(entries) {
         qty: c.qty,
         unit: c.unit ?? cur.unit ?? null,
         reason: 'ordine',
+        ...lotti,
         order_id: p.orderId,
         created_at: serverTimestamp(),
       }), 'movimento scorta')
@@ -5751,13 +5801,18 @@ async function stornaScorte(orderId, consumption, itemsById = null) {
   if (!magazzinoIncluso()) return
   try {
     const articoli = itemsById || (await leggiArticoli(consumption.map((c) => c.inventory_item_id)))
+    const rientrato = {}
     for (const c of consumption) {
       // Come lo scarico: un articolo ancora nella forma vecchia si salta,
       // che rimetterci dentro pezzi darebbe un numero senza senso.
       const cur = articoli[c.inventory_item_id]
       if (!cur) continue
+      const rientro = qtyInStockUnit(c.qty, c.unit, cur)
+      const giacenza = (Number(cur.stock) || 0) + (rientrato[c.inventory_item_id] || 0)
+      rientrato[c.inventory_item_id] = (rientrato[c.inventory_item_id] || 0) + rientro
+      const lotti = campoLotti(cur, rientro, giacenza)
       bgWrite(() => updateDoc(doc(db, 'inventory_items', c.inventory_item_id), {
-        stock: increment(qtyInStockUnit(c.qty, c.unit, cur)),
+        stock: increment(rientro),
       }), 'storno scorta')
       bgWrite(() => addDoc(movementsCol, {
         item_id: c.inventory_item_id,
@@ -5766,6 +5821,7 @@ async function stornaScorte(orderId, consumption, itemsById = null) {
         qty: c.qty,
         unit: cur.unit ?? null,
         reason: 'storno',
+        ...lotti,
         order_id: orderId,
         created_at: serverTimestamp(),
       }), 'movimento scorta')
@@ -6714,6 +6770,8 @@ export const DEFAULT_SETTINGS = {
   // Gruppi di ordini (contenitori associabili ai clienti).
   groups_enabled: false,
   groups_in_drawer: true,
+  // La pianta della sala: { id, nome, x, y } (lib/sala.js, REQ-TAVOLI-003).
+  sala_tavoli: [],
   groups_in_queue: true,
   // Temi: preset + eventuali override colore, separati per gestionale
   // (staff/bartender) e vista cliente. Vedi src/lib/themes.js.

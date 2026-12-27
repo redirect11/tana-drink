@@ -8,7 +8,7 @@
 
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 
@@ -376,6 +376,43 @@ describe('la scheda prodotto: l’unità è sempre il pezzo', () => {
     await user.click(screen.getByRole('button', { name: 'Salva' }))
     await waitFor(() => expect(createInventoryItem).toHaveBeenCalled())
     expect(createInventoryItem.mock.calls[0][0]).toMatchObject({ name: 'Gin Mare', oscura_automaticamente: true })
+  })
+
+  // REQ-MAG-059 e REQ-MAG-057 (Flavio, 04/12/2026): le caselle LOTTO,
+  // SCADENZA, APERTURA e DECADIMENTO.
+  it('lotto, scadenza, apertura e decadimento si scrivono con la quantità iniziale', async () => {
+    const user = userEvent.setup()
+    createInventoryItem.mockClear()
+    await apriForm(user)
+    await user.type(screen.getByLabelText('Nome *'), 'Latte')
+    await user.type(screen.getByLabelText('Quantità iniziale (pz)'), '6')
+    await user.type(screen.getByLabelText('Lotto'), 'L42')
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: '2027-01-10' } })
+    fireEvent.change(screen.getByLabelText('Apertura'), { target: { value: '2027-01-02' } })
+    await user.type(screen.getByLabelText('Decadimento (giorni dopo l’apertura)'), '3')
+    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    await waitFor(() => expect(createInventoryItem).toHaveBeenCalled())
+    const scritto = createInventoryItem.mock.calls[0][0]
+    expect(scritto.decadimento_giorni).toBe(3)
+    expect(Object.values(scritto.lotti)).toEqual([
+      expect.objectContaining({ codice: 'L42', scadenza: '2027-01-10', aperto_il: '2027-01-02', qty: 6 }),
+    ])
+  })
+
+  it('su un prodotto che c’è già, la giacenza senza lotto se ne prende uno', async () => {
+    const user = userEvent.setup()
+    updateInventoryItem.mockClear()
+    render(<InventoryManager />)
+    await screen.findByText('Campari')
+    await user.click(screen.getByRole('button', { name: /Ichnusa/ }))
+    await user.click(screen.getByRole('button', { name: 'Modifica' }))
+    expect(screen.getByText('In giacenza senza lotto: 12 pz')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Lotto'), 'B7')
+    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    await waitFor(() => expect(updateInventoryItem).toHaveBeenCalled())
+    const patch = updateInventoryItem.mock.calls.at(-1)[1]
+    const chiave = Object.keys(patch).find((k) => k.startsWith('lotti.'))
+    expect(patch[chiave]).toMatchObject({ codice: 'B7', qty: 12, caricato_il: null })
   })
 
   it('«Oscura automaticamente» già accesa resta accesa a ogni modifica della scheda', async () => {

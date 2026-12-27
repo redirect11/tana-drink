@@ -102,6 +102,8 @@ import { usePaginaPiena } from '../lib/paginaPiena.js'
 import Icona, { ConIcona } from './Icona.jsx'
 import { useTestoConIcona } from '../lib/temaIcone.js'
 import { conEmoji } from '../lib/icone.js'
+import ScadenzeMagazzino from './ScadenzeMagazzino.jsx'
+import { lottiInGiacenza, righeLotti, patchLotti, nuovoLotto, nuovoIdLotto, consumareEntro, dataBreve } from '../lib/lotti.js'
 import AiutoCampo from './AiutoCampo.jsx'
 import { servizioAttivo } from '../lib/limiti.js'
 import { tr, daTradurre, trSegnato } from '../lib/lingua.js'
@@ -681,6 +683,20 @@ function ProductsPanel({ onApriMenu = null }) {
             </dd>
           </div>
         )}
+        {/* I lotti di cui si sa qualcosa: una riga «senza codice e senza
+            date» per ogni consegna non direbbe niente. */}
+        {lottiInGiacenza(it)
+          .filter((l) => l.codice || l.scadenza || l.aperto_il)
+          .map((l) => (
+            <div className="inv-info-row" key={l.id}>
+              <dt>{l.codice ? tr('Lotto {codice}', { codice: l.codice }) : tr('Lotto')}</dt>
+              <dd>
+                {formatPezzi(l.residuo)} pz
+                {l.aperto_il && ` · ${tr('aperto il {data}', { data: dataBreve(l.aperto_il) })}`}
+                {consumareEntro(l, it) && ` · ${tr('entro il {data}', { data: dataBreve(consumareEntro(l, it)) })}`}
+              </dd>
+            </div>
+          ))}
         {Number(it.low_threshold) > 0 && (
           <div className="inv-info-row">
             <dt>{tr('Soglia avviso')}</dt>
@@ -910,7 +926,7 @@ function ProductsPanel({ onApriMenu = null }) {
   // ripremeva, e ogni pressione accodava un carico. Adesso la giacenza si
   // compone in memoria, la riga si aggiorna sul posto e la finestrella si
   // chiude nell'istante del tocco: niente `await`, niente rilettura.
-  function doCarico(item, { count, unit, newCost, reso = false }) {
+  function doCarico(item, { count, unit, newCost, reso = false, lotto = null }) {
     setError(null)
     try {
       // Quello che si scrive è nell'unità che si ha in mano; in giacenza va
@@ -919,7 +935,7 @@ function ProductsPanel({ onApriMenu = null }) {
       // tollerante sta in api.js), quindi non c'è nessun altro caso.
       // Il reso (REQ-MAG-053) è lo stesso gesto nel verso opposto.
       const muovi = reso ? resoAlFornitore : loadStock
-      let dopo = count > 0 ? muovi(item, qtyInStockUnit(count, unit, item)) : item
+      let dopo = count > 0 ? muovi(item, qtyInStockUnit(count, unit, item), { lotto }) : item
       if (newCost != null) {
         dopo = { ...dopo, cost: newCost }
         // Prezzo aggiornato al carico (il fornitore ha cambiato tariffa). Non
@@ -1198,6 +1214,7 @@ function ProductsPanel({ onApriMenu = null }) {
 
       {error && <div className="banner" style={{ marginTop: 8 }}>{tr('Errore: {errore}', { errore: error })}</div>}
       {loading && <div className="empty">{tr('Carico l’inventario…')}</div>}
+      {!bloccato && <ScadenzeMagazzino items={items} onApri={setEditing} />}
 
       {/* LA LEGENDA DEI DUE SEGNI. È nata da una domanda vera di Flavio
           (vocale del 20/08): «perché alcune cose hanno questa bacchettina
@@ -1968,6 +1985,10 @@ function CaricoForm({ item, onCancel, onConfirm }) {
   // trovava tre campi in piu' da capire. Sta dietro un interruttore: da
   // spento la scheda e' quella di sempre — quanti pezzi, e il prezzo.
   const [aColli, setAColli] = useState(false)
+  // Il lotto di quello che arriva (REQ-MAG-059): facoltativo, si completa
+  // anche dopo dalla scheda.
+  const [codiceLotto, setCodiceLotto] = useState('')
+  const [scadenzaLotto, setScadenzaLotto] = useState('')
 
   // A COLLI LA QUANTITÀ NON È UNO STATO: è cartoni × pezzi per collo, e basta.
   // Quando la si teneva scritta a parte bisognava ricordarsi di rifarla a ogni
@@ -2008,7 +2029,12 @@ function CaricoForm({ item, onCancel, onConfirm }) {
     }
     const newCost = unitCost !== '' && unitN >= 0 && r2(unitN) !== Number(item.cost) ? r2(unitN) : null
     if (!(n > 0) && newCost == null) return
-    onConfirm({ count: n, unit: unitEffettiva, newCost })
+    onConfirm({
+      count: n,
+      unit: unitEffettiva,
+      newCost,
+      lotto: { codice: codiceLotto, scadenza: scadenzaLotto },
+    })
   }
 
   // Quanto vale quello che esce col reso: è quanto si toglie dagli acquisti.
@@ -2159,6 +2185,19 @@ function CaricoForm({ item, onCancel, onConfirm }) {
           {tr('In magazzino entrano')}{' '}
           <strong>{formatPezzi(qtyInStockUnit(num(quantita), unitEffettiva, item))} pz</strong>
           {(item.content_unit || item.unit) === 'g' && ` ${tr('(stima: il peso non fa pezzi esatti)')}`}
+        </div>
+      )}
+
+      {!reso && (
+        <div className="grid-2" style={{ marginTop: 8 }}>
+          <div>
+            <label htmlFor="cf-lotto">{tr('Lotto (facoltativo)')}</label>
+            <input id="cf-lotto" type="text" value={codiceLotto} onChange={(e) => setCodiceLotto(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="cf-scadenza">{tr('Scadenza (facoltativa)')}</label>
+            <input id="cf-scadenza" type="date" value={scadenzaLotto} onChange={(e) => setScadenzaLotto(e.target.value)} />
+          </div>
         </div>
       )}
 
@@ -2372,7 +2411,17 @@ function ItemForm({ initial, categories, suppliers, listini = [], defaultVat = 2
     })(),
     bottles: '',
     open_content: '',
+    decadimento_giorni: initial?.decadimento_giorni ?? '',
   })
+  // LOTTO, SCADENZA E APERTURA (REQ-MAG-059): una riga per ogni lotto che ha
+  // ancora giacenza. In creazione è una sola, quella della quantità iniziale.
+  // Su un prodotto ancora da convertire non si mostrano: la giacenza sta per
+  // cambiare misura.
+  const [lotti, setLotti] = useState(() =>
+    isEdit ? (daConvertire ? [] : righeLotti(initial)) : [{ id: null, codice: '', scadenza: '', aperto_il: '' }]
+  )
+  const setLotto = (i, campo) => (e) =>
+    setLotti((righe) => righe.map((r, k) => (k === i ? { ...r, [campo]: e.target.value } : r)))
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const num = (v) => Number(String(v).replace(',', '.')) || 0
@@ -2442,6 +2491,7 @@ function ItemForm({ initial, categories, suppliers, listini = [], defaultVat = 2
         low_threshold: num(form.low_threshold),
         scelta_cliente: Boolean(form.scelta_cliente),
         oscura_automaticamente: Boolean(form.oscura_automaticamente),
+        decadimento_giorni: num(form.decadimento_giorni) > 0 ? Math.round(num(form.decadimento_giorni)) : null,
       }
       // Il fornitore viaggia a parte perché non è più un campo del
       // prodotto: chi salva ne fa una riga di listino (REQ-MAG-029).
@@ -2468,7 +2518,7 @@ function ItemForm({ initial, categories, suppliers, listini = [], defaultVat = 2
         }
         // La giacenza letta è già quella giusta anche per un prodotto
         // ancora da migrare: si salva com'è.
-        await onSave({ ...base, stock: Number(initial?.stock) || 0 }, scelte)
+        await onSave({ ...base, ...patchLotti(initial, lotti), stock: Number(initial?.stock) || 0 }, scelte)
       } else {
         // In creazione la giacenza è quello che si scrive: i pezzi interi più
         // la frazione della confezione già aperta, che non è né zero né uno.
@@ -2476,7 +2526,11 @@ function ItemForm({ initial, categories, suppliers, listini = [], defaultVat = 2
         const apertaBase = toBaseQty(num(form.open_content), form.content_unit)
         const stock =
           pieni + (apertaBase > 0 && contenutoPezzo > 0 ? apertaBase / contenutoPezzo : 0)
-        await onSave({ ...base, stock, bottles_total: 0 }, scelte)
+        const lottiIniziali =
+          stock > 0
+            ? { [nuovoIdLotto()]: nuovoLotto({ ...lotti[0], qty: stock, caricato_il: new Date().toISOString() }) }
+            : {}
+        await onSave({ ...base, stock, bottles_total: 0, lotti: lottiIniziali }, scelte)
       }
     } finally {
       setSaving(false)
@@ -2695,6 +2749,51 @@ function ItemForm({ initial, categories, suppliers, listini = [], defaultVat = 2
           )}
         </>
       )}
+
+      <h4 style={{ margin: '14px 0 2px' }}>{tr('Lotti e scadenze')}</h4>
+      <AiutoCampo style={{ margin: '0 0 4px' }}>
+        {tr('Ogni carico è un lotto e il consumo scala il più vecchio. Il prodotto è segnalato da sette giorni prima della scadenza, o del termine calcolato da apertura e decadimento.')}
+      </AiutoCampo>
+      {isEdit && lotti.length === 0 && (
+        <p className="muted small" style={{ margin: '4px 0' }}>
+          {tr('Nessuna giacenza: lotto e scadenza si indicano al carico.')}
+        </p>
+      )}
+      {lotti.map((l, i) => (
+        <div key={l.id ?? 'senza'} style={{ marginTop: 6 }}>
+          {isEdit && (
+            <div className="muted small">
+              {l.id
+                ? tr('In giacenza: {n} pz', { n: formatPezzi(l.residuo) })
+                : tr('In giacenza senza lotto: {n} pz', { n: formatPezzi(l.residuo) })}
+            </div>
+          )}
+          <div className="lotto-campi">
+            <div>
+              <label htmlFor={`ilotto-${i}`}>{tr('Lotto')}</label>
+              <input id={`ilotto-${i}`} type="text" value={l.codice} onChange={setLotto(i, 'codice')} />
+            </div>
+            <div>
+              <label htmlFor={`iscad-${i}`}>{tr('Scadenza')}</label>
+              <input id={`iscad-${i}`} type="date" value={l.scadenza} onChange={setLotto(i, 'scadenza')} />
+            </div>
+            <div>
+              <label htmlFor={`iaperto-${i}`}>{tr('Apertura')}</label>
+              <input id={`iaperto-${i}`} type="date" value={l.aperto_il} onChange={setLotto(i, 'aperto_il')} />
+            </div>
+          </div>
+        </div>
+      ))}
+      <label htmlFor="idecad">{tr('Decadimento (giorni dopo l’apertura)')}</label>
+      <input
+        id="idecad"
+        type="number"
+        step="1"
+        min="0"
+        value={form.decadimento_giorni}
+        onChange={set('decadimento_giorni')}
+        placeholder={tr('Es. 3')}
+      />
 
       <label htmlFor="ithr">{tr('Soglia di avviso (pz)')}</label>
       <input
