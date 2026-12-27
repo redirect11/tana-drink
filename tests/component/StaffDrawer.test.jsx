@@ -95,7 +95,7 @@ describe('menu laterale', () => {
   it('in fondo c’è chi è collegato, col suo ruolo, e apre il profilo', async () => {
     apri('admin')
     expect(screen.getByText('Capo Bar')).toBeInTheDocument()
-    expect(screen.getByText('Admin')).toBeInTheDocument()
+    expect(screen.getByText('Livello A')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Capo Bar'))
     expect(screen.getByText('PAGINA PROFILO')).toBeInTheDocument()
   })
@@ -117,7 +117,7 @@ describe('menu laterale', () => {
     expect(screen.getByText('Coda ordini')).toBeInTheDocument()
     expect(screen.getByText('Da servire')).toBeInTheDocument()
     expect(screen.queryByText('I miei ordini')).toBeNull()
-    expect(screen.getByText('Staff')).toBeInTheDocument() // il suo ruolo, in fondo
+    expect(screen.getByText('Livello C')).toBeInTheDocument() // il suo ruolo, in fondo
   })
 
   // REQ-STAMPA-020: la sala si collega da sé alla stampante.

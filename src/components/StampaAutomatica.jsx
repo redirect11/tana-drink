@@ -113,7 +113,7 @@ export default function StampaAutomatica({ settings, save }) {
         </div>
       )}
       <p className="muted" style={{ margin: '0 0 8px', fontSize: '0.8rem' }}>
-        {tr('Banco: admin e bartender. Sala: il personale di sala e gli ordini dal menù dei clienti.')}
+        {tr('Banco: Livelli A e B. Sala: Livello C e gli ordini dal menù dei clienti.')}
       </p>
 
       {/* CHI STAMPA LE COMANDE PRESE IN SALA sta qui e non fra le cose della

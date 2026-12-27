@@ -163,7 +163,7 @@ export default function BackupPanel({ role = null, soloEsporta = false }) {
             ? tr(
                 'Per rimettere il database esattamente com’era — cancellando anche quello che è arrivato dopo — si usa lo script ripristina-db.js.'
               )
-            : tr('Il ripristino è riservato all’admin.')}{' '}
+            : tr('Il ripristino è riservato al Livello A.')}{' '}
           {tr('Le utenze non sono nel backup: stanno in Firebase Auth, con i loro ruoli.')}
         </p>
       )}

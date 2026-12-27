@@ -11,6 +11,8 @@ import {
   destinatariPush,
   STAFF_CALL_VIBRATION,
   terminaliDi,
+  senzaSospesi,
+  gruppiDiUid,
 } from '../../functions/lib/push-core.js'
 
 const base = {
@@ -224,5 +226,41 @@ describe('la chiamata dalla sala al bancone', () => {
     expect(destinatariChiamata({ to_uid: 'staff-1', status: 'pending' }, [])).toEqual(['staff-1'])
     expect(destinatariChiamata({ to_uid: null, to_role: 'staff' }, [])).toEqual([])
     expect(destinatariChiamata(null)).toEqual([])
+  })
+})
+
+// REQ-STAFF-022. Flavio, 04/12/2026: «quando un utente passa in modalità
+// SOSPESO non gli devono arrivare le notifiche».
+describe('a chi è sospeso non arrivano le notifiche', () => {
+  const righe = [
+    { id: 'd1', uid: 'marco', token: 'T-marco', device: 'd1' },
+    { id: 'd2', uid: 'sara', token: 'T-sara', device: 'd2' },
+    { id: 'sara', token: 'T-sara' }, // la riga vecchia dello stesso telefono
+    { id: 'antico', token: 'T-antico' },
+  ]
+  const token = (r) => r.map((x) => x.token)
+
+  it('il sospeso non riceve nemmeno sulla riga vecchia del suo telefono', () => {
+    const utenze = { users: [{ uid: 'marco', disabled: false }, { uid: 'sara', disabled: true }] }
+    expect(token(senzaSospesi(righe, utenze))).toEqual(['T-marco', 'T-antico'])
+  })
+  it('riattivato, torna a ricevere', () => {
+    const utenze = { users: [{ uid: 'marco' }, { uid: 'sara' }] }
+    expect(token(senzaSospesi(righe, utenze))).toEqual(token(righe))
+  })
+  it('un account eliminato non riceve', () => {
+    expect(token(senzaSospesi(righe, { users: [{ uid: 'marco' }] }))).toEqual(['T-marco', 'T-antico'])
+  })
+  it('il tablet passato a un collega continua a squillare', () => {
+    const tablet = [{ uid: 'sara', token: 'T' }, { uid: 'marco', token: 'T' }]
+    const utenze = { users: [{ uid: 'marco' }, { uid: 'sara', disabled: true }] }
+    expect(token(senzaSospesi(tablet, utenze))).toEqual(['T'])
+  })
+  it('se le utenze non rispondono si avvisano tutti', () => {
+    expect(senzaSospesi(righe, null)).toEqual(righe)
+  })
+  it('gli uid si chiedono una volta sola, a gruppi di cento', () => {
+    const tante = Array.from({ length: 150 }, (_, i) => ({ uid: `u${i}` }))
+    expect(gruppiDiUid([...tante, { uid: 'u0' }, { token: 'x' }]).map((g) => g.length)).toEqual([100, 50])
   })
 })

@@ -63,29 +63,59 @@ describe('pagina utenti — admin', () => {
     render(<UtentiTab role="admin" />)
     await screen.findByText('Luigi Rossi')
     const rigaCliente = screen.getByText('Luigi Rossi').closest('.toggle-row')
-    await userEvent.click(rigaCliente.querySelector('button[title="Cambia ruolo"]'))
-    await userEvent.click(await screen.findByRole('button', { name: /Staff/ }))
+    await userEvent.click(rigaCliente.querySelector('button[title="Cambia livello e ruolo"]'))
+    await userEvent.click(await screen.findByRole('button', { name: /Livello C/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Assegna' }))
-    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('c1', 'staff'))
+    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('c1', 'staff', ''))
   })
 
   it('nominare un admin chiede conferma (dà accesso a tutto)', async () => {
     render(<UtentiTab role="admin" />)
     await screen.findByText('Sara')
     const riga = screen.getByText('Sara').closest('.toggle-row')
-    await userEvent.click(riga.querySelector('button[title="Cambia ruolo"]'))
-    await userEvent.click(await screen.findByRole('button', { name: /Admin/ }))
+    await userEvent.click(riga.querySelector('button[title="Cambia livello e ruolo"]'))
+    await userEvent.click(await screen.findByRole('button', { name: /Livello A/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Assegna' }))
     expect(setStaffRole).not.toHaveBeenCalled()
     await userEvent.click(await screen.findByRole('button', { name: 'Conferma' }))
-    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('s1', 'admin'))
+    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('s1', 'admin', ''))
   })
 
   it('su di sé non compaiono i tasti: niente autodeclassamenti', async () => {
     render(<UtentiTab role="admin" />)
     await screen.findByText('Capo')
     const mia = screen.getByText('Capo').closest('.toggle-row')
-    expect(mia.querySelector('button[title="Cambia ruolo"]')).toBeNull()
+    expect(mia.querySelector('button[title="Cambia livello e ruolo"]')).toBeNull()
+    expect(mia.querySelector('button[title="Sospendi l’accesso"]')).toBeNull()
+  })
+
+  // REQ-STAFF-021: il ruolo scritto a mano accanto al livello.
+  it('il ruolo si scrive a mano e si salva col livello di prima', async () => {
+    render(<UtentiTab role="admin" />)
+    const riga = (await screen.findByText('Marco')).closest('.toggle-row')
+    await userEvent.click(riga.querySelector('button[title="Cambia livello e ruolo"]'))
+    const assegna = screen.getByRole('button', { name: 'Assegna' })
+    expect(assegna).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Ruolo (facoltativo)'), ' Capo   barman ')
+    await userEvent.click(assegna)
+    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('b1', 'bartender', 'Capo barman'))
+  })
+
+  it('su di sé si scrive il ruolo, senza i livelli e senza la conferma', async () => {
+    render(<UtentiTab role="admin" />)
+    const mia = (await screen.findByText('Capo')).closest('.toggle-row')
+    await userEvent.click(mia.querySelector('button[title="Scrivi il ruolo"]'))
+    expect(screen.queryByRole('button', { name: /Livello C/ })).toBeNull()
+    await userEvent.type(screen.getByLabelText('Ruolo (facoltativo)'), 'Titolare')
+    await userEvent.click(screen.getByRole('button', { name: 'Assegna' }))
+    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('a1', 'admin', 'Titolare'))
+  })
+
+  it('accanto al nome si legge il livello col ruolo scritto', async () => {
+    listUtenti.mockResolvedValueOnce([{ ...UTENTI[1], mansione: 'Barman' }])
+    render(<UtentiTab role="admin" />)
+    const riga = (await screen.findByText('Marco')).closest('.toggle-row')
+    expect(riga.textContent).toContain('Livello B · Barman')
   })
 })
 
@@ -96,8 +126,8 @@ describe('pagina utenti — bartender', () => {
     expect(listStaff).toHaveBeenCalled()
     expect(listUtenti).not.toHaveBeenCalled()
     expect(screen.queryByText('Clienti registrati (1)')).toBeNull()
-    expect(document.querySelector('button[title="Cambia ruolo"]')).toBeNull()
-    expect(screen.getByText(/I ruoli li assegna/)).toBeInTheDocument()
+    expect(document.querySelector('button[title="Cambia livello e ruolo"]')).toBeNull()
+    expect(screen.getByText(/I livelli li assegna/)).toBeInTheDocument()
   })
 })
 

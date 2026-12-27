@@ -29,20 +29,47 @@ export const RUOLI_ASSEGNABILI = [...RUOLI, 'cliente']
 // del modulo: tradotte lì, sarebbero rimaste nella lingua di quel momento.
 // Qui icona e nome restano separati, e l'etichetta si compone quando si
 // disegna. `etichettaRuolo(r)?.split(' ')[0]` è ancora l'emoji del ruolo.
+// LIVELLO A, B, C, D (REQ-STAFF-021). Flavio, 04/12/2026: «sostituire le
+// diciture Admin Bartender Staff Cliente … lasciando inalterate le
+// funzioni». Cambia la parola a schermo e basta: nei claim, nelle regole del
+// database e nel codice i ruoli restano quelli. Che mestiere fa la persona lo
+// dice il testo scritto a mano (`mansione`), che non dà nessun permesso.
 const RUOLO_VOCE = {
-  admin: { icona: 'premium', nome: daTradurre('Admin') },
-  bartender: { icona: 'menu', nome: daTradurre('Bartender') },
-  staff: { icona: 'servizio', nome: daTradurre('Staff') },
-  cliente: { icona: 'clienti', nome: daTradurre('Cliente') },
+  admin: { icona: 'premium', nome: daTradurre('Livello A') },
+  bartender: { icona: 'menu', nome: daTradurre('Livello B') },
+  staff: { icona: 'servizio', nome: daTradurre('Livello C') },
+  cliente: { icona: 'clienti', nome: daTradurre('Livello D') },
+}
+
+const voceDi = (role) => (Object.hasOwn(RUOLO_VOCE, role ?? '') ? RUOLO_VOCE[role] : null)
+
+// Solo il nome, dove l'icona non ci va: la storia di un conto.
+export function nomeRuolo(role) {
+  const v = voceDi(role)
+  return v ? trSegnato(v.nome) : undefined
 }
 
 export function etichettaRuolo(role) {
-  const v = Object.hasOwn(RUOLO_VOCE, role ?? '') ? RUOLO_VOCE[role] : null
+  const v = voceDi(role)
   return v ? conEmoji(v.icona, trSegnato(v.nome)) : undefined
 }
 
+// Il ruolo scritto a mano: una riga sola, senza spazi di troppo, corta
+// quanto sta accanto al nome sul telefono. La Function taglia allo stesso
+// modo (functions/lib/staff-service.js).
+export const MANSIONE_MAX = 40
+export const mansionePulita = (testo) =>
+  String(testo ?? '').replace(/\s+/g, ' ').trim().slice(0, MANSIONE_MAX).trim()
+
+// «Livello B · Barman»: il livello e, se c'è, il ruolo scritto.
+export function etichettaPersona(role, mansione) {
+  const livello = etichettaRuolo(role) ?? role ?? ''
+  const testo = mansionePulita(mansione)
+  return testo ? `${livello} · ${testo}` : livello
+}
+
 export const RUOLO_DESCRIZIONE = {
-  admin: daTradurre('Accesso completo, e in più nomina i ruoli degli altri utenti.'),
+  admin: daTradurre('Accesso completo, e in più assegna i livelli agli altri utenti.'),
   bartender: daTradurre('Gestionale completo: cassa, ordini, inventario, menù, impostazioni.'),
   staff: daTradurre('Solo gli ordini pronti da servire e i propri ordini.'),
   cliente: daTradurre('Nessun accesso al gestionale: vede il menù e i suoi ordini.'),

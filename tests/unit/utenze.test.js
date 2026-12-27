@@ -107,6 +107,24 @@ describe('staffAdmin — nomine', () => {
     expect(adminAuth.db.get('s1').customClaims).toBeUndefined()
   })
 
+  // REQ-STAFF-021: il ruolo scritto a mano sta accanto al livello, e basta.
+  it('scrive il ruolo a mano, ripulito, e vuoto lo toglie', async () => {
+    await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 's1', role: 'staff', mansione: '  Capo   sala ' })
+    expect(adminAuth.db.get('s1').customClaims).toEqual({ role: 'staff', mansione: 'Capo sala' })
+    await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 's1', role: 'staff', mansione: '' })
+    expect(adminAuth.db.get('s1').customClaims).toEqual({ role: 'staff' })
+  })
+
+  it('il ruolo scritto non dà permessi: chi è cliente resta senza livello', async () => {
+    await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 's1', role: 'cliente', mansione: 'admin' })
+    expect(adminAuth.db.get('s1').customClaims).toEqual({ mansione: 'admin' })
+  })
+
+  it('il proprio ruolo si scrive, il proprio livello no', async () => {
+    await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 'a1', role: 'admin', mansione: 'Titolare' })
+    expect(adminAuth.db.get('a1').customClaims).toEqual({ role: 'admin', mansione: 'Titolare' })
+  })
+
   it('nomina un altro admin', async () => {
     await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 's1', role: 'admin' })
     expect(adminAuth.db.get('s1').customClaims).toEqual({ role: 'admin' })

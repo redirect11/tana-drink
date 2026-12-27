@@ -6,7 +6,7 @@ import { logoutStaff } from '../lib/logout.js'
 import { updateDisplayName } from '../lib/customerAuth.js'
 import { salvaLinguaDelProfilo } from '../lib/api.js'
 import PasswordChanger from '../components/PasswordChanger.jsx'
-import { etichettaRuolo, isPersonale, isGestore } from '../lib/ruoli.js'
+import { etichettaRuolo, etichettaPersona, isPersonale, isGestore } from '../lib/ruoli.js'
 import AvvisiPanel from '../components/AvvisiPanel.jsx'
 import StoricoNotifiche from '../components/StoricoNotifiche.jsx'
 import Icona, { ConIcona } from '../components/Icona.jsx'
@@ -89,6 +89,7 @@ export default function StaffProfilePage() {
   const navigate = useNavigate()
   const [user, setUser] = useState(undefined) // undefined=caricamento
   const [role, setRole] = useState(null)
+  const [mansione, setMansione] = useState('')
   const [name, setName] = useState('')
   const [savingName, setSavingName] = useState(false)
   const [info, setInfo] = useState(null)
@@ -103,6 +104,7 @@ export default function StaffProfilePage() {
         const token = await u.getIdTokenResult()
         const r = token.claims.role
         setRole(isPersonale(r) ? r : null)
+        setMansione(token.claims.mansione || '')
       } catch {
         setRole(null)
       }
@@ -148,7 +150,7 @@ export default function StaffProfilePage() {
           <div className="summary-row">
             <span className="muted">{tr('Ruolo')}</span>
             <span>
-              <ConIcona testo={etichettaRuolo(role) ?? role} />
+              <ConIcona testo={etichettaPersona(role, mansione)} />
             </span>
           </div>
           <div className="summary-row">

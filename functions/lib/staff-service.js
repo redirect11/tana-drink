@@ -48,12 +48,29 @@ async function tutteLeUtenze(adminAuth) {
   return out
 }
 
+// IL RUOLO SCRITTO A MANO (REQ-STAFF-021): «Barman», «Responsabile di sala».
+// Un testo e basta: nessuna regola lo guarda. Stesso taglio dell'app
+// (src/lib/ruoli.js, mansionePulita).
+const mansionePulita = (testo) =>
+  String(testo ?? '').replace(/\s+/g, ' ').trim().slice(0, 40).trim()
+
+// I claim di un'utenza. "cliente" non è un claim: è l'assenza di claim.
+function claimDi(role, mansione) {
+  const testo = mansionePulita(mansione)
+  const claim = {
+    ...(role && role !== 'cliente' ? { role } : {}),
+    ...(testo ? { mansione: testo } : {}),
+  }
+  return Object.keys(claim).length ? claim : null
+}
+
 function vista(u) {
   return {
     uid: u.uid,
     email: u.email ?? null,
     name: u.displayName ?? null,
     role: u.customClaims?.role ?? 'cliente',
+    mansione: u.customClaims?.mansione ?? null,
     disabled: !!u.disabled,
     created_at: u.metadata?.creationTime ?? null,
     last_login_at: u.metadata?.lastSignInTime ?? null,
@@ -74,7 +91,7 @@ async function vietaSeUltimoAdmin(adminAuth, uid, cosa) {
   if (!altri.length) {
     throw {
       code: 'failed-precondition',
-      message: `È l'unico admin rimasto: ${cosa} lascerebbe il gestionale senza amministratori. Nominane un altro prima.`,
+      message: `È l'unico utente di Livello A rimasto: ${cosa} lascerebbe il gestionale senza nessuno che lo amministri. Assegna prima il Livello A a un'altra persona.`,
     }
   }
 }
@@ -124,15 +141,15 @@ async function staffAdmin(adminAuth, auth, data, { leggiLicenza } = {}) {
     if (!isGestore(chiamante)) nego('Operazione riservata allo staff di gestione.')
     // I clienti registrati li vede solo l'admin, ed è l'elenco da cui
     // nomina i ruoli.
-    if (data.tutti && !isAdmin(chiamante)) nego("Elenco completo riservato all'admin.")
+    if (data.tutti && !isAdmin(chiamante)) nego("Elenco completo riservato al Livello A.")
     const utenti = (await tutteLeUtenze(adminAuth)).map(vista)
     return { users: data.tutti ? utenti : utenti.filter((u) => RUOLI.includes(u.role)) }
   }
 
-  if (!isAdmin(chiamante)) nego("Operazione riservata all'admin.")
+  if (!isAdmin(chiamante)) nego("Operazione riservata al Livello A.")
 
   if (action === 'create') {
-    const { email, password, role, name } = data
+    const { email, password, role, name, mansione } = data
     if (!email || !password || password.length < 6) {
       invalido('Email e password (min 6 caratteri) obbligatorie.')
     }
@@ -143,15 +160,16 @@ async function staffAdmin(adminAuth, auth, data, { leggiLicenza } = {}) {
       password,
       displayName: (name || '').trim() || undefined,
     })
-    await adminAuth.setCustomUserClaims(user.uid, { role })
+    await adminAuth.setCustomUserClaims(user.uid, claimDi(role, mansione))
     return { uid: user.uid, email, name: user.displayName ?? null, role }
   }
 
   if (action === 'setRole') {
-    const { uid, role } = data
+    const { uid, role, mansione } = data
     if (!uid || !ASSEGNABILI.includes(role)) invalido('uid e ruolo validi obbligatori.')
-    if (uid === auth.uid) {
-      throw { code: 'failed-precondition', message: 'Non puoi cambiare il tuo stesso ruolo.' }
+    // Il proprio livello non si cambia; il proprio ruolo scritto sì.
+    if (uid === auth.uid && role !== chiamante) {
+      throw { code: 'failed-precondition', message: 'Non puoi cambiare il tuo stesso livello.' }
     }
     if (role !== 'admin') await vietaSeUltimoAdmin(adminAuth, uid, 'cambiargli ruolo')
     // Un cliente attivo che diventa staff è un'utenza dello staff in più.
@@ -161,8 +179,7 @@ async function staffAdmin(adminAuth, auth, data, { leggiLicenza } = {}) {
         return Boolean(prima) && !prima.disabled && !RUOLI.includes(prima.customClaims?.role)
       })
     }
-    // "cliente" non è un claim: è l'assenza di claim.
-    await adminAuth.setCustomUserClaims(uid, role === 'cliente' ? null : { role })
+    await adminAuth.setCustomUserClaims(uid, claimDi(role, mansione))
     return { uid, role }
   }
 

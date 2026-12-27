@@ -17,10 +17,16 @@ export default {
   'Assegna a questo giorno': 'Assign to this day',
   'Buoni VIP': 'VIP vouchers',
   'buono|Ricarica': 'Top up',
-  'C’è un solo account admin: all’apertura della cassa non c’è niente da scegliere. La domanda compare da quando ce n’è più d’uno.':
-    'There is only one admin account: there is nothing to choose when the till is opened. The question appears once there is more than one.',
+  'C’è un solo account di Livello A: all’apertura della cassa non c’è niente da scegliere. La domanda compare da quando ce n’è più d’uno.':
+    'There is only one Level A account: there is nothing to choose when the till is opened. The question appears once there is more than one.',
   Calendario: 'Calendar',
-  'Cambia ruolo': 'Change role',
+  'Cambia livello e ruolo': 'Change level and role',
+  'Compare accanto al livello. Non cambia i permessi, che dipendono solo dal livello.':
+    'Shown next to the level. It does not change permissions, which depend only on the level.',
+  Livello: 'Level',
+  'Ruolo (facoltativo)': 'Role (optional)',
+  'Scrivi il ruolo': 'Set the role',
+  'es. Responsabile di sala': 'e.g. Floor manager',
   'cameriera@{dominio}': 'waiter@{dominio}',
   'Caricato in tutto: {importo}': 'Total loaded: {importo}',
   'Carico gli utenti…': 'Loading users…',
@@ -67,18 +73,18 @@ export default {
   'giorno|Mer': 'Wed',
   'giorno|Sab': 'Sat',
   'giorno|Ven': 'Fri',
-  'I ruoli li assegna l’admin. Da qui puoi consultare l’elenco e chiamare un collega col cerca-persone.':
-    'Roles are assigned by the admin. This page shows the list and can call a colleague by pager.',
+  'I livelli li assegna un Livello A. Da questa pagina si consulta l’elenco e si chiama un collega col cerca-persone.':
+    'Levels are assigned by a Level A account. This page shows the list and can call a colleague by pager.',
   'Il buono di {nome} (saldo {importo}) verrà eliminato.': 'The voucher of {nome} (balance {importo}) will be deleted.',
   'Il dispositivo vibrerà con insistenza finché non risponde.':
     'The device will vibrate insistently until the call is answered.',
-  'Il nuovo ruolo vale dal suo prossimo accesso.': 'The new role applies from the next login.',
+  'Il nuovo livello vale dal suo prossimo accesso.': 'The new level applies from the next login.',
   'Intestatario *': 'Holder *',
   'La tariffa vale dalla data indicata in poi. Un aumento non cambia i turni già lavorati: restano pagati alla tariffa di allora.':
     'The rate applies from the given date onwards. An increase does not change shifts already worked: they remain paid at the rate in force at the time.',
   'Manca la tariffa oraria': 'Hourly rate missing',
   'Mostra tutti ({n})': 'Show all ({n})',
-  'Nessun account con un ruolo.': 'No accounts with a role.',
+  'Nessun account con un livello.': 'No accounts with a level.',
   'Nessun buono trovato.': 'No vouchers found.',
   'Nessun buono.': 'No vouchers.',
   'Nessun membro dello staff registrato.': 'No staff members registered.',
@@ -89,7 +95,7 @@ export default {
   'Nessun turno nel periodo.': 'No shifts in the period.',
   'nessuna scadenza': 'no expiry',
   'Nessuno con questo nome.': 'Nobody with this name.',
-  'Nominare admin {email}?': 'Make {email} an admin?',
+  'Assegnare il Livello A a {email}?': 'Assign Level A to {email}?',
   'Non potrà più accedere. L’account e il suo storico restano: si può riattivare quando vuoi.':
     'Login will no longer be possible. The account and its history remain: access can be restored at any time.',
   'Nuovo account': 'New account',
@@ -135,9 +141,9 @@ export default {
   'scadenza|Nessuna': 'None',
   'scaduto il {data}': 'expired on {data}',
   'Scarto effettivo − programmato': 'Difference actual − scheduled',
-  'Serve solo per creare un account al posto di qualcuno. Chi si registra da sé compare fra i clienti: gli dai il ruolo e basta.':
+  'Serve solo per creare un account al posto di qualcuno. Chi si registra da sé compare fra i clienti: basta assegnargli un livello.':
     'Only needed to create an account on someone’s behalf. Anyone who registers on their own appears among the customers: assigning a role is enough.',
-  'Si sono registrati dal sito. Non vedono nulla del gestionale finché non gli dai un ruolo.':
+  'Si sono registrati dal sito. Non vedono nulla del gestionale finché non ricevono un livello.':
     'Registered from the website. They see nothing of the staff app until they are given a role.',
   'Sospendere {email}?': 'Suspend {email}?',
   'Sospendi l’accesso': 'Suspend access',
@@ -154,8 +160,8 @@ export default {
     'Shifts, hours worked and pay. Accounts and roles are under “Users and roles”.',
   'Turno ancora aperto: imposta l’uscita per chiuderlo.': 'Shift still open: set the clock-out time to close it.',
   'Turno pianificato, da confrontare con le ore effettive.': 'Planned shift, to be compared with the actual hours.',
-  'Un admin ha accesso completo e può cambiare i ruoli di tutti, incluso il tuo.':
-    'An admin has full access and can change everyone’s role, including this account’s.',
+  'Il Livello A ha accesso completo e può cambiare i livelli di tutti, compreso quello di chi sta assegnando.':
+    'Level A has full access and can change everyone’s level, including the assigning account’s.',
   'usato: {importo}': 'used: {importo}',
   'Uscita *': 'Clock out *',
   'Utenze registrate': 'Registered users',

@@ -238,7 +238,7 @@ describe('utenti e ruoli in inglese', () => {
     expect(italianoRimasto(container)).toEqual([])
 
     const riga = screen.getByText('Sara').closest('.toggle-row')
-    await user.click(riga.querySelector('[title="Change role"]'))
+    await user.click(riga.querySelector('[title="Change level and role"]'))
     expect(await screen.findByText('Role of Sara')).toBeInTheDocument()
     // La descrizione del ruolo viene da lib/ruoli.js, già segnata.
     expect(screen.getByText('Only orders ready to serve and their own orders.')).toBeInTheDocument()

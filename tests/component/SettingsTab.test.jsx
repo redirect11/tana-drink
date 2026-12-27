@@ -256,7 +256,7 @@ describe('la vista del banco', () => {
 
   it('dice cosa fa, e non ha una scelta con una voce sola', async () => {
     const testo = await sezione()
-    expect(testo).toHaveTextContent('A chi ha il ruolo bartender la coda mostra le comande')
+    expect(testo).toHaveTextContent('A chi ha il Livello B la coda mostra le comande')
     expect(testo).toHaveTextContent('Attiva.')
     // «Corsie di stato» resta una delle viste della CODA, e lì sola.
     expect(screen.getAllByRole('button', { name: /Corsie di stato/ })).toHaveLength(1)
