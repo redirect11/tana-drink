@@ -6925,3 +6925,30 @@ bugs:
     priority: P2
     requisiti: [REQ-DATI-001, REQ-SIC-014]
     test_cases: []
+  - id: BUG-177
+    title: "Un drink già pagato in parte e riordinato non compare nel pagamento: si rischia di non farselo pagare"
+    area: "src/lib/pagamento.js (remainingItems), src/components/OrderPosDetail.jsx (righe pagate)"
+    description: >
+      Vocale di Flavio del 04/12/2026: un conto con tre Tennent's, due
+      Negroni e una Ceres; pagati a parte due Negroni e una Tennent's, si
+      aggiunge un altro Negroni, e nella colonna di sinistra del pagamento
+      quel Negroni non c'è: «ci potrei appizzare dei soldi».
+      LA CAUSA: la quantità già pagata di un prodotto veniva tolta da OGNI
+      sua riga, invece che una volta sola. Le righe dei drink normali si
+      sommano in una e il conto torna; quelle MODIFICATE (nota, ricetta o
+      prezzo) restano separate, e ognuna perdeva tutto il pagato: due
+      pagati meno la riga nuova da uno fa meno uno, e la riga spariva.
+      Il totale dovuto restava giusto: mancava la voce da scegliere, quindi
+      dividendo il conto quel drink non lo chiedeva nessuno.
+      LA CORREZIONE: ogni unità pagata si consuma una volta, prima sulla
+      riga uguale a quella pagata (stesso nome e prezzo), poi sulle altre
+      dello stesso prodotto. La stessa funzione serve il conto e il
+      pagamento.
+    in_produzione: true
+    status: todo
+    generate_issue: true
+    labels: [bug, pagamento, pos]
+    severity: grave
+    priority: P0
+    requisiti: [REQ-PAG-010]
+    test_cases: []

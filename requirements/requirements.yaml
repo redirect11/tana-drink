@@ -10526,6 +10526,48 @@ requirements:
     labels: [staff, sala, comande]
     test_cases:
       - tests/component/OrderPosDetail.test.jsx
+
+  - id: REQ-STAFF-021
+    title: "I ruoli si leggono «Livello A, B, C, D», e accanto si scrive a mano il ruolo della persona"
+    area: "src/lib/ruoli.js, src/components/UtentiTab.jsx, src/lib/staffApi.js, functions/lib/staff-service.js"
+    description: >
+      Flavio, 04/12/2026 (passato da Daniele): «sostituire le diciture Admin
+      Bartender Staff Cliente con Livello A B C D lasciando inalterate le
+      funzioni, inserire una casella di testo per scrivere manualmente il
+      ruolo». Cambiano le parole a schermo: admin = Livello A, bartender =
+      Livello B, staff = Livello C, cliente = Livello D. Il ruolo tecnico
+      nei claim, le regole del database e i permessi restano quelli.
+      IL RUOLO SCRITTO («Barman», «Responsabile di sala») è un testo
+      libero, facoltativo, fino a 40 caratteri: si scrive in Utenti e
+      ruoli e nella creazione dell'account, si legge accanto al livello, e
+      non dà nessun permesso. Sta nei claim dell'utenza (`mansione`), che
+      può scrivere solo un Livello A.
+    status: todo
+    generate_issue: true
+    labels: [staff, ruoli]
+    priority: P1
+    test_cases: []
+
+  - id: REQ-STAFF-022
+    title: "A un utente sospeso non arrivano le notifiche"
+    area: "functions/lib/push-core.js, functions/index.js (pushToStaff, notifyStaffCall)"
+    description: >
+      Flavio, 04/12/2026 (passato da Daniele): «impostare che quando un
+      utente passa in modalità SOSPESO non gli devono arrivare le
+      notifiche». La sospensione chiude l'accesso ma il telefono restava
+      nella rubrica degli avvisi, e continuava a squillare a ogni ordine.
+      Il controllo si fa all'invio, sulle utenze vere: vale anche per chi è
+      stato sospeso prima di questa versione, e riattivando l'utente gli
+      avvisi tornano senza registrare di nuovo il dispositivo. Vale anche
+      per gli account eliminati. Se l'elenco delle utenze non risponde,
+      l'avviso parte per tutti: uno in più si chiude, uno in meno è un
+      drink che non parte.
+    status: todo
+    generate_issue: true
+    labels: [staff, notifiche]
+    priority: P1
+    test_cases: []
+
   - id: REQ-STAFF-014
     title: "La sala serve, non prepara: gli stati delle comande non li tocca"
     area: "src/lib/ruoli.js, src/pages/BartenderPage.jsx, src/components/ComandaDetail.jsx, src/components/OrderPosDetail.jsx, firestore.rules"
@@ -17606,7 +17648,16 @@ requirements:
       «un editor della sala dove posizionare i tavoli», una schermata sua.
       È un'opzione della versione per i ristoranti: sta nel modulo
       «ristorante» (REQ-LIC-019).
-      Richiede l'anagrafica dei tavoli (REQ-TAVOLI-001, ancora da fare).
+      RICHIESTO DA FLAVIO PER LA TANA (04/12/2026, passato da Daniele): «su
+      pagina indipendente chiamata TAVOLI, ciò significa creare 2 tab
+      separati ovvero ORDINI e TAVOLI». La pagina si chiama «Tavoli», ha la
+      sua voce nel menu laterale e i due tab «Ordini» e «Tavoli» in cima
+      alle due schermate. I tavoli della pianta (nome e posizione) stanno
+      nelle impostazioni del locale: l'anagrafica col QR (REQ-TAVOLI-001)
+      resta da fare.
+      FINCHÉ IL MODULO «ristorante» NON C'È (REQ-LIC-019, da concordare con
+      la regia) la pagina segue il modulo «Menù digitale e tavoli», che la
+      Tana ha già: nessuna licenza da riscrivere.
       Lavora in locale come la coda: la pianta si aggiorna all'istante.
     status: todo
     generate_issue: true
@@ -17631,6 +17682,10 @@ requirements:
       DA CONFERMARE (proposta, senza risposta il 16/11): il decadimento è un
       dato del prodotto, scadenza e apertura sono della confezione in uso;
       l'apertura si registra dal gestionale.
+      RICHIESTO DA FLAVIO (04/12/2026, passato da Daniele) insieme al
+      LOTTO: scadenza e apertura sono quindi del lotto (REQ-MAG-059), il
+      decadimento, in giorni, del prodotto. L'avviso parte da sette giorni
+      prima del «da consumare entro».
     status: todo
     generate_issue: true
     labels: [magazzino, ristorante]
@@ -17955,6 +18010,31 @@ requirements:
     generate_issue: true
     labels: [magazzino, modulo, ristorante]
     priority: P2
+    test_cases: []
+
+  - id: REQ-MAG-059
+    title: "I lotti: ogni carico è un lotto, e il consumo scala il più vecchio"
+    area: "src/lib/lotti.js, src/lib/api.js (carichi, scarichi, storni), InventoryManager (scheda e carico), MovimentiProdotto"
+    description: >
+      Flavio, 04/12/2026 (passato da Daniele): «in PRODOTTI inserire in ogni
+      prodotto le caselle LOTTO - SCADENZA - APERTURA - DECADIMENTO e nei
+      movimenti del prodotto devono essere registrati i lotti, ovviamente in
+      consumo si metterà il lotto più vecchio».
+      Ogni carico (a mano, da consegna, da fattura, giacenza iniziale)
+      registra un lotto con quantità e data; codice e scadenza si scrivono
+      al carico a mano o dopo, dalla scheda. «Più vecchio» è il primo
+      arrivato. Ogni movimento porta i lotti che ha toccato, con le
+      quantità.
+      IL RESIDUO DI UN LOTTO NON SI SCRIVE, SI RICAVA dalla giacenza:
+      uscendo sempre il più vecchio, quello che resta sono gli ultimi
+      arrivati. Così la vendita non fa una scrittura in più, due terminali
+      senza rete non si contraddicono, e una rettifica o un inventario
+      riallineano i lotti da soli. La giacenza che nessun lotto spiega (la
+      merce di prima di questa funzione) è «senza lotto» ed esce per prima.
+    status: todo
+    generate_issue: true
+    labels: [magazzino, ristorante]
+    priority: P1
     test_cases: []
 
   - id: REQ-UI-036
