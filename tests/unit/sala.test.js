@@ -40,6 +40,8 @@ describe('chi sta a ogni tavolo', () => {
   it('un tavolo scritto a mano che non è in pianta si vede lo stesso; un conto senza tavolo no', () => {
     const s = salaConConti(TAVOLI, [conto('1', '7 bis'), conto('2', null)])
     expect(s.fuoriPianta.map((t) => t.nome)).toEqual(['7 bis'])
+    const lungo = 'Tavolata compleanno Marco'
+    expect(salaConConti([], [conto('1', lungo)]).fuoriPianta[0].nome).toBe(lungo)
   })
 })
 

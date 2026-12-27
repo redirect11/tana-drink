@@ -66,6 +66,7 @@ import {
   firmaRigheAccesa,
   firmaDi,
 } from '../lib/comande.js'
+import { chiaveTavolo } from '../lib/sala.js'
 import { indirizzoConti } from '../lib/vistaConti.js'
 import { paidAmount, dettaglioIncassi, scontoTotale, unitaPagate } from '../lib/pagamento.js'
 import { aggiunteInComandaNuova, isPersonale, puoGestireComande, puoSegnare } from '../lib/ruoli.js'
@@ -759,7 +760,10 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
       (o) => {
         if (!vivo) return
         vivo = false
-        if (o && o.status === ORDER_OPEN) {
+        // Chi ha toccato un tavolo libero vuole QUEL tavolo: il conto rimasto
+        // in sospeso di un altro non si riprende (resta aperto in coda).
+        const altroTavolo = tavoloParam && chiaveTavolo(o?.table_label) !== chiaveTavolo(tavoloParam)
+        if (o && o.status === ORDER_OPEN && !altroTavolo) {
           selfOrderJsonRef.current = JSON.stringify(o)
           setSelfOrder(o)
         } else {

@@ -121,8 +121,16 @@ describe('staffAdmin — nomine', () => {
   })
 
   it('il proprio ruolo si scrive, il proprio livello no', async () => {
-    await staffAdmin(adminAuth, admin, { action: 'setRole', uid: 'a1', role: 'admin', mansione: 'Titolare' })
+    await staffAdmin(adminAuth, admin, { action: 'setMansione', uid: 'a1', mansione: 'Titolare' })
     expect(adminAuth.db.get('a1').customClaims).toEqual({ role: 'admin', mansione: 'Titolare' })
+    await expect(staffAdmin(adminAuth, admin, { action: 'setRole', uid: 'a1', role: 'admin' })).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
+  // Il token dura un'ora: chi è stato appena declassato risulta ancora admin.
+  it('un admin declassato non si ridà il livello scrivendo il proprio ruolo', async () => {
+    adminAuth.db.get('a1').customClaims = { role: 'staff' }
+    await staffAdmin(adminAuth, admin, { action: 'setMansione', uid: 'a1', mansione: 'x' })
+    expect(adminAuth.db.get('a1').customClaims).toEqual({ role: 'staff', mansione: 'x' })
   })
 
   it('nomina un altro admin', async () => {

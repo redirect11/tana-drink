@@ -125,6 +125,15 @@ export async function setStaffRole(uid, role, mansione = '') {
   })
 }
 
+// Il solo ruolo scritto, che si cambia anche a se stessi: il livello lo
+// riprende chi scrive dall'utenza, non dall'elenco che si ha a schermo.
+export async function setStaffMansione(uid, mansione) {
+  if (!isEmulator) return call({ action: 'setMansione', uid, mansione })
+  const utente = (await utenzeEmulatore()).find((u) => u.uid === uid)
+  if (!utente) throw new Error('Utente non trovato.')
+  return emulatorRequest('accounts:update', { localId: uid, customAttributes: attributi(utente.role, mansione) })
+}
+
 // Sospende l'accesso senza cancellare nulla: l'account resta, con i suoi
 // turni e le sue ore, ma non entra più. È il gesto giusto per chi non
 // lavora più qui — l'eliminazione è definitiva e porta via lo storico.

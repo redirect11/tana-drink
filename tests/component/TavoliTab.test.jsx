@@ -21,6 +21,7 @@ vi.mock('../../src/lib/api.js', () => ({
 
 import TavoliTab from '../../src/components/TavoliTab.jsx'
 import { updateSettings } from '../../src/lib/api.js'
+import { mostraOrdine, nascondiOrdine } from '../../src/lib/ordiniNascosti.js'
 import { indirizzoConti, ricordaVistaConti } from '../../src/lib/vistaConti.js'
 
 const Dove = () => { const l = useLocation(); return <p>SONO SU {l.pathname + l.search}</p> }
@@ -57,6 +58,16 @@ describe('la sala vista dall’alto', () => {
     expect(screen.getByRole('link', { name: 'Tavoli' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: /^Tavolo 4, Occupato, 16,00/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tavolo Terrazza, Libero' })).toBeInTheDocument()
+  })
+
+  it('incassato coi drink ancora da fare, il tavolo resta occupato', () => {
+    filo.impostazioni.workflow_enabled = true
+    filo.ordini[0].payment_status = 'pagato'
+    nascondiOrdine('o1')
+    const { unmount } = apri()
+    expect(screen.getByRole('button', { name: /^Tavolo 4, Occupato/ })).toBeInTheDocument()
+    unmount()
+    mostraOrdine('o1')
   })
 
   it('toccando un tavolo libero si apre un conto col tavolo già scritto', async () => {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { subscribeActiveOrders, subscribeSettings, settingsIniziali, updateSettings } from '../lib/api.js'
 import { elencoNascosti, senzaNascosti, subscribeNascosti } from '../lib/ordiniNascosti.js'
 import { servizioAttivo } from '../lib/limiti.js'
+import { haLavoroDaFare } from '../lib/coda.js'
 import { aggregateItems } from '../lib/comande.js'
 import { orderDue } from '../lib/pagamento.js'
 import { formatPrice } from '../lib/orderStatus.js'
@@ -47,9 +48,20 @@ export default function TavoliTab({ gestore = false }) {
   const [apertoId, setApertoId] = useState(null)
   const [, setGiro] = useState(0)
   useEffect(() => ricordaVistaConti('tavoli'), [])
-  useEffect(() => subscribeSettings(setImpostazioni, () => {}), [])
+  // Finché le impostazioni non hanno risposto non si dispone niente: la
+  // pianta si riscrive intera, e partire da un elenco vuoto la cancellerebbe.
+  const [lette, setLette] = useState(false)
+  useEffect(
+    () =>
+      subscribeSettings((s) => {
+        setImpostazioni(s)
+        setLette(true)
+      }, () => {}),
+    []
+  )
   // Un conto appena chiuso o annullato è «nascosto» prima che il database lo
-  // dica: come nella coda, il tavolo si libera nell'istante del gesto.
+  // dica: come nella coda, il tavolo si libera nell'istante del gesto. Ma un
+  // conto incassato coi drink ancora da fare resta al suo tavolo.
   useEffect(() => subscribeNascosti(() => setGiro((n) => n + 1)), [])
   const cutoffHour = impostazioni.business_day_cutoff_hour
   useEffect(
@@ -61,7 +73,7 @@ export default function TavoliTab({ gestore = false }) {
   const workflowOn = servizioAttivo(impostazioni)
   const nascosti = elencoNascosti().join('|')
   const sala = useMemo(
-    () => salaConConti(tavoli, senzaNascosti(ordini), { workflowOn }),
+    () => salaConConti(tavoli, senzaNascosti(ordini, haLavoroDaFare), { workflowOn }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tavoli, ordini, workflowOn, nascosti]
   )
@@ -84,7 +96,7 @@ export default function TavoliTab({ gestore = false }) {
           {tr('occupati {n} su {tot}', { n: sala.tavoli.filter((t) => t.occupato).length, tot: sala.tavoli.length })}
         </span>
         {gestore && (
-          <button type="button" className="btn ghost small" onClick={() => setModifica(true)}>
+          <button type="button" className="btn ghost small" disabled={!lette} onClick={() => setModifica(true)}>
             <Icona nome="modifica" gruppo="tasti" /> {tr('Disponi i tavoli')}
           </button>
         )}
@@ -197,6 +209,13 @@ function EditorSala({ tavoli, onFine }) {
   const pianta = useRef(null)
   const preso = useRef(null)
   const ultimi = useRef(locali)
+  // Un altro terminale ha spostato qualcosa: si riparte da lì, se no il
+  // prossimo gesto qui cancellerebbe il suo. Non mentre si trascina.
+  useEffect(() => {
+    if (preso.current) return
+    ultimi.current = tavoli
+    setLocali(tavoli)
+  }, [tavoli])
   const scelto = locali.find((t) => t.id === sceltoId) || null
 
   const mostra = (nuovi) => {

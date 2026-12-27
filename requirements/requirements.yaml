@@ -10544,7 +10544,8 @@ requirements:
       può scrivere solo un Livello A.
       FATTO (1.10.57-beta): anche nella storia dei conti e negli
       avvisi della Function. Il proprio ruolo scritto si cambia, il proprio
-      livello no.
+      livello no: l'azione `setMansione` riprende il livello dall'utenza, non
+      dal token, che resta quello vecchio fino a un'ora.
     status: implemented
     generate_issue: true
     labels: [staff, ruoli]
@@ -18054,7 +18055,10 @@ requirements:
       riallineano i lotti da soli. La giacenza che nessun lotto spiega (la
       merce di prima di questa funzione) è «senza lotto» ed esce per prima.
       FATTO (1.10.57-beta): `lotti` sul prodotto (mappa per id) e sui
-      movimenti (elenco con le quantità).
+      movimenti (elenco con le quantità). Il RESO AL FORNITORE non è un
+      consumo: esce il lotto che si sceglie, di partenza l'ultimo arrivato.
+      L'APERTURA vale per tutto il lotto: con sei bottiglie e una aperta, il
+      termine segna l'intero lotto. DA DECIDERE con Flavio.
     status: implemented
     generate_issue: true
     labels: [magazzino, ristorante]

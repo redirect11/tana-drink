@@ -926,7 +926,7 @@ function ProductsPanel({ onApriMenu = null }) {
   // ripremeva, e ogni pressione accodava un carico. Adesso la giacenza si
   // compone in memoria, la riga si aggiorna sul posto e la finestrella si
   // chiude nell'istante del tocco: niente `await`, niente rilettura.
-  function doCarico(item, { count, unit, newCost, reso = false, lotto = null }) {
+  function doCarico(item, { count, unit, newCost, reso = false, lotto = null, lottoId }) {
     setError(null)
     try {
       // Quello che si scrive è nell'unità che si ha in mano; in giacenza va
@@ -935,7 +935,7 @@ function ProductsPanel({ onApriMenu = null }) {
       // tollerante sta in api.js), quindi non c'è nessun altro caso.
       // Il reso (REQ-MAG-053) è lo stesso gesto nel verso opposto.
       const muovi = reso ? resoAlFornitore : loadStock
-      let dopo = count > 0 ? muovi(item, qtyInStockUnit(count, unit, item), { lotto }) : item
+      let dopo = count > 0 ? muovi(item, qtyInStockUnit(count, unit, item), { lotto, lottoId }) : item
       if (newCost != null) {
         dopo = { ...dopo, cost: newCost }
         // Prezzo aggiornato al carico (il fornitore ha cambiato tariffa). Non
@@ -1987,6 +1987,9 @@ function CaricoForm({ item, onCancel, onConfirm }) {
   const [aColli, setAColli] = useState(false)
   // Il lotto di quello che arriva (REQ-MAG-059): facoltativo, si completa
   // anche dopo dalla scheda.
+  // Quale lotto si rende: di partenza l'ultimo arrivato.
+  const inGiacenza = lottiInGiacenza(item)
+  const [lottoReso, setLottoReso] = useState(inGiacenza.at(-1)?.id ?? '')
   const [codiceLotto, setCodiceLotto] = useState('')
   const [scadenzaLotto, setScadenzaLotto] = useState('')
 
@@ -2024,7 +2027,7 @@ function CaricoForm({ item, onCancel, onConfirm }) {
   function confirm() {
     const n = num(quantita)
     if (reso) {
-      if (n > 0) onConfirm({ count: n, unit: unitEffettiva, newCost: null, reso: true })
+      if (n > 0) onConfirm({ count: n, unit: unitEffettiva, newCost: null, reso: true, lottoId: lottoReso === '' ? null : lottoReso })
       return
     }
     const newCost = unitCost !== '' && unitN >= 0 && r2(unitN) !== Number(item.cost) ? r2(unitN) : null
@@ -2166,6 +2169,22 @@ function CaricoForm({ item, onCancel, onConfirm }) {
           <span className="chip" style={{ cursor: 'default' }}>{etichettaUnita}</span>
         )}
       </div>
+      {reso && inGiacenza.length > 1 && (
+        <>
+          <label htmlFor="cf-lotto-reso" style={{ marginTop: 8 }}>{tr('Lotto reso')}</label>
+          <select id="cf-lotto-reso" value={lottoReso} onChange={(e) => setLottoReso(e.target.value)}>
+            {[...inGiacenza].reverse().map((l) => (
+              <option key={l.id ?? ''} value={l.id ?? ''}>
+                {[
+                  !l.id ? tr('senza lotto') : l.codice ? tr('lotto {codice}', { codice: l.codice }) : tr('lotto senza codice'),
+                  l.caricato_il && dataBreve(l.caricato_il.slice(0, 10)),
+                  `${formatPezzi(l.residuo)} pz`,
+                ].filter(Boolean).join(' · ')}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
       {/* Quanto entra davvero in giacenza, quando non si carica a pezzi:
           la merce a peso si conta in pezzi per stima, e il numero va visto
           PRIMA di confermare. */}

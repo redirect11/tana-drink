@@ -6,6 +6,7 @@ import {
   listUtenti,
   createStaff,
   setStaffRole,
+  setStaffMansione,
   setStaffDisabled,
   removeStaff,
 } from '../lib/staffApi.js'
@@ -430,7 +431,9 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
                   const nuovo = ruoloScelto
                   const mansione = mansionePulita(mansioneScelta)
                   setCambioRuolo(null)
-                  if (isAdmin(nuovo) && !isAdmin(u.role)) {
+                  if (nuovo === u.role) {
+                    run(() => setStaffMansione(u.uid, mansione))
+                  } else if (isAdmin(nuovo)) {
                     setConfirm({
                       title: tr('Assegnare il Livello A a {email}?', { email: u.email }),
                       message: tr('Il Livello A ha accesso completo e può cambiare i livelli di tutti, compreso quello di chi sta assegnando.'),

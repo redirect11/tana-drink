@@ -6,6 +6,7 @@
 // che c'era prima. Si mocka solo Firestore: quello che si prova è api.js.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { lottiInGiacenza } from '../../src/lib/lotti.js'
 import { ORDER_STATUSES } from '../../src/lib/orderStatus.js'
 
 const mai = () => new Promise(() => {})
@@ -187,9 +188,18 @@ describe('i lotti nei movimenti di magazzino', () => {
     expect(movimenti()[0].lotti).toEqual([{ id: chiavi[1].slice(6), codice: null, qty: 6 }])
   })
 
-  it('il reso al fornitore dice da che lotto esce', async () => {
-    api.resoAlFornitore(gin(4, { a: VECCHIO, b: NUOVO }), 1)
-    await scritturaSu('gin')
-    expect(movimenti()[0].lotti).toEqual([{ id: 'a', codice: 'A1', qty: 1 }])
+  // Non è un consumo: si rende l'ultimo arrivato, o quello che si sceglie, e
+  // il vecchio — con la sua scadenza — resta sullo scaffale.
+  it('il reso al fornitore toglie dal lotto reso, non dal più vecchio', async () => {
+    const dopo = api.resoAlFornitore(gin(4, { a: VECCHIO, b: NUOVO }), 3)
+    const w = await scritturaSu('gin')
+    expect(w.patch).toEqual({ stock: { inc: -3 }, 'lotti.b.qty': { inc: -3 } })
+    expect(movimenti()[0].lotti).toEqual([{ id: 'b', codice: 'B2', qty: 3 }])
+    expect(lottiInGiacenza(dopo).map((l) => [l.codice, l.residuo])).toEqual([['A1', 1]])
+  })
+  it('si può rendere un lotto preciso, ma non più di quello che ha', () => {
+    const item = gin(4, { a: VECCHIO, b: NUOVO })
+    expect(lottiInGiacenza(api.resoAlFornitore(item, 1, { lottoId: 'a' })).map((l) => l.codice)).toEqual(['B2'])
+    expect(() => api.resoAlFornitore(item, 2, { lottoId: 'a' })).toThrow(/lotto scelto/)
   })
 })

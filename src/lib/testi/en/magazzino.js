@@ -432,4 +432,7 @@ export default {
   'Scadenze': 'Expiry dates',
   'scaduti: {n}': 'expired: {n}',
   'entro 7 giorni: {n}': 'within 7 days: {n}',
+  'Lotto reso': 'Returned batch',
+  'Nel lotto scelto non c’è questa quantità: il reso si registra lotto per lotto.':
+    'The chosen batch does not hold this quantity: returns are recorded batch by batch.',
 }

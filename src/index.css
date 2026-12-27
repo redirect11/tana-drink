@@ -1756,6 +1756,14 @@ label {
     font-size: 0.92rem;
   }
 }
+/* Sui telefoni più stretti accanto agli altri tasti non ci stanno: prendono
+   una riga loro, invece di restare tagliati sotto il dito. */
+@media (max-width: 374px) {
+  .board-title:has(.schede-conti) {
+    order: 9;
+    flex: 1 0 100%;
+  }
+}
 .sala-testa {
   gap: 10px;
   flex-wrap: wrap;

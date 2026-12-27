@@ -98,6 +98,16 @@ export function lottiMossi(item, delta, giacenza = Number(item?.stock) || 0) {
     .filter((l) => l.qty > 0)
 }
 
+// IL RESO AL FORNITORE NON È UN CONSUMO: esce il lotto che si rende, di
+// solito l'ultimo arrivato, non il più vecchio. Si toglie dalla quantità di
+// QUEL lotto insieme alla giacenza, e i residui degli altri restano com'erano.
+// Torna null se nel lotto non ce n'è abbastanza.
+export function resoDelLotto(item, qty, id) {
+  const lotto = lottiInGiacenza(item).find((l) => l.id === id)
+  if (!lotto || r6(qty) > lotto.residuo) return null
+  return { id: lotto.id, codice: lotto.codice ?? null, qty: r6(qty) }
+}
+
 // I lotti finiti più vecchi, da togliere al prossimo carico.
 export function lottiDaTogliere(item) {
   const finiti = lottiConResiduo(item).filter((l) => l.id && !(l.residuo > 0))

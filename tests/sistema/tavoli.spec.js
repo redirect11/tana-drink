@@ -15,7 +15,7 @@ test('si dispone un tavolo, ci si batte un conto e pagando si libera', async ({ 
 
   await page.getByRole('button', { name: 'Tavolo 1, Libero' }).click()
   await batti(page, 'Negroni')
-  await expect(page.getByText('Tavolo 1').first()).toBeVisible()
+  await expect(page.locator('.draft-line').filter({ hasText: 'Negroni' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Torna agli ordini' }).click()
 
   // Si torna sulla pianta, non sulla coda, e il tavolo è occupato.

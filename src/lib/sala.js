@@ -58,7 +58,8 @@ export function salaConConti(tavoli, ordini, { workflowOn = false } = {}) {
     if (!k || contoChiuso(o, { workflowOn })) continue
     if (!perTavolo.has(k)) perTavolo.set(k, [])
     perTavolo.get(k).push(o)
-    if (!nomi.has(k)) nomi.set(k, nomePulito(o.table_label))
+    // Il nome per intero: il conto nuovo a questo tavolo deve portare lo stesso.
+    if (!nomi.has(k)) nomi.set(k, String(o.table_label).trim())
   }
   const inPianta = new Set((tavoli || []).map((t) => chiaveTavolo(t.nome)))
   return {

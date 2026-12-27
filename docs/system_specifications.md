@@ -2528,7 +2528,9 @@ Flavio, 04/12/2026 (passato da Daniele): «in PRODOTTI inserire in ogni prodotto
 
 IL RESIDUO DI UN LOTTO NON SI SCRIVE, SI RICAVA dalla giacenza: uscendo sempre il più vecchio, quello che resta sono gli ultimi arrivati. Così la vendita non fa una scrittura in più, due terminali senza rete non si contraddicono, e una rettifica o un inventario riallineano i lotti da soli. La giacenza che nessun lotto spiega (la merce di prima di questa funzione) è «senza lotto» ed esce per prima.
 
-FATTO (1.10.57-beta): `lotti` sul prodotto (mappa per id) e sui movimenti (elenco con le quantità).
+FATTO (1.10.57-beta): `lotti` sul prodotto (mappa per id) e sui movimenti (elenco con le quantità). Il RESO AL FORNITORE non è un consumo: esce il lotto che si sceglie, di partenza l'ultimo arrivato. L'APERTURA vale per tutto il lotto: con sei bottiglie e una aperta, il termine segna l'intero lotto.
+
+DA DECIDERE con Flavio.
 
 **Dove**: `src/lib/lotti.js, src/lib/api.js (carichi, scarichi, storni), InventoryManager (scheda e carico), MovimentiProdotto` · **Serve**: [UR-020](#ur-020--un-ristorante-lavora-coi-suoi-tavoli-e-coi-suoi-prodotti-freschi) · **Lo dimostrano**: `tests/unit/lotti.test.js`, `tests/unit/lottiInLocale.test.js`, `tests/component/InventoryManagerCard.test.jsx`, `tests/component/MovimentiProdotto.test.jsx`
 
@@ -3268,7 +3270,7 @@ Flavio, 04/12/2026 (passato da Daniele): «sostituire le diciture Admin Bartende
 
 IL RUOLO SCRITTO («Barman», «Responsabile di sala») è un testo libero, facoltativo, fino a 40 caratteri: si scrive in Utenti e ruoli e nella creazione dell'account, si legge accanto al livello, e non dà nessun permesso. Sta nei claim dell'utenza (`mansione`), che può scrivere solo un Livello A.
 
-FATTO (1.10.57-beta): anche nella storia dei conti e negli avvisi della Function. Il proprio ruolo scritto si cambia, il proprio livello no.
+FATTO (1.10.57-beta): anche nella storia dei conti e negli avvisi della Function. Il proprio ruolo scritto si cambia, il proprio livello no: l'azione `setMansione` riprende il livello dall'utenza, non dal token, che resta quello vecchio fino a un'ora.
 
 **Dove**: `src/lib/ruoli.js, src/components/UtentiTab.jsx, src/lib/staffApi.js, functions/lib/staff-service.js` · **Serve**: [UR-007](#ur-007--ognuno-fa-quello-che-il-suo-ruolo-consente) · **Lo dimostrano**: `tests/component/UtentiTab.test.jsx`, `tests/unit/utenze.test.js`, `tests/unit/storiaOrdine.test.js`
 

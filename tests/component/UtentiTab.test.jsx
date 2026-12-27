@@ -39,12 +39,13 @@ vi.mock('../../src/lib/staffApi.js', () => ({
   listStaff: vi.fn(() => Promise.resolve(UTENTI.filter((u) => u.role !== 'cliente'))),
   createStaff: vi.fn(() => Promise.resolve()),
   setStaffRole: vi.fn(() => Promise.resolve()),
+  setStaffMansione: vi.fn(() => Promise.resolve()),
   setStaffDisabled: vi.fn(() => Promise.resolve()),
   removeStaff: vi.fn(() => Promise.resolve()),
 }))
 
 import UtentiTab from '../../src/components/UtentiTab.jsx'
-import { setStaffRole, listStaff, listUtenti } from '../../src/lib/staffApi.js'
+import { setStaffRole, setStaffMansione, listStaff, listUtenti } from '../../src/lib/staffApi.js'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -98,7 +99,7 @@ describe('pagina utenti — admin', () => {
     expect(assegna).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Ruolo (facoltativo)'), ' Capo   barman ')
     await userEvent.click(assegna)
-    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('b1', 'bartender', 'Capo barman'))
+    await waitFor(() => expect(setStaffMansione).toHaveBeenCalledWith('b1', 'Capo barman'))
   })
 
   it('su di sé si scrive il ruolo, senza i livelli e senza la conferma', async () => {
@@ -108,7 +109,7 @@ describe('pagina utenti — admin', () => {
     expect(screen.queryByRole('button', { name: /Livello C/ })).toBeNull()
     await userEvent.type(screen.getByLabelText('Ruolo (facoltativo)'), 'Titolare')
     await userEvent.click(screen.getByRole('button', { name: 'Assegna' }))
-    await waitFor(() => expect(setStaffRole).toHaveBeenCalledWith('a1', 'admin', 'Titolare'))
+    await waitFor(() => expect(setStaffMansione).toHaveBeenCalledWith('a1', 'Titolare'))
   })
 
   it('accanto al nome si legge il livello col ruolo scritto', async () => {

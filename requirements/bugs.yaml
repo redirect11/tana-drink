@@ -6947,7 +6947,7 @@ bugs:
     in_produzione: true
     status: fixed
     generate_issue: true
-    labels: [bug, pagamento, pos]
+    labels: [bug, hotfix, pagamento, pos]
     severity: grave
     priority: P0
     requisiti: [REQ-PAG-010]

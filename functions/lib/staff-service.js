@@ -167,8 +167,7 @@ async function staffAdmin(adminAuth, auth, data, { leggiLicenza } = {}) {
   if (action === 'setRole') {
     const { uid, role, mansione } = data
     if (!uid || !ASSEGNABILI.includes(role)) invalido('uid e ruolo validi obbligatori.')
-    // Il proprio livello non si cambia; il proprio ruolo scritto sì.
-    if (uid === auth.uid && role !== chiamante) {
+    if (uid === auth.uid) {
       throw { code: 'failed-precondition', message: 'Non puoi cambiare il tuo stesso livello.' }
     }
     if (role !== 'admin') await vietaSeUltimoAdmin(adminAuth, uid, 'cambiargli ruolo')
@@ -181,6 +180,19 @@ async function staffAdmin(adminAuth, auth, data, { leggiLicenza } = {}) {
     }
     await adminAuth.setCustomUserClaims(uid, claimDi(role, mansione))
     return { uid, role }
+  }
+
+  // SOLO IL RUOLO SCRITTO, anche il proprio. Il livello non arriva da chi
+  // chiama: si riprende dall'utenza. Il token dura un'ora, e chi è appena
+  // stato declassato ha ancora scritto «admin» lì; e l'elenco a schermo può
+  // essere vecchio quanto vuole, senza annullare il cambio di un collega.
+  if (action === 'setMansione') {
+    const { uid, mansione } = data
+    if (!uid) invalido('uid obbligatorio.')
+    const utente = (await tutteLeUtenze(adminAuth)).find((u) => u.uid === uid)
+    if (!utente) throw { code: 'not-found', message: 'Utente non trovato.' }
+    await adminAuth.setCustomUserClaims(uid, claimDi(utente.customClaims?.role, mansione))
+    return { uid, mansione: mansionePulita(mansione) || null }
   }
 
   if (action === 'setDisabled') {

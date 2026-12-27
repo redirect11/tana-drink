@@ -98,7 +98,7 @@ import {
   itemsTotal as sumItems,
 } from './comande.js'
 import { attesaDopoLaModifica, rispostaAccettata, inAttesa, ANNULLO_RIFIUTO, MESSAGGIO_ATTESA } from './attesaCliente.js'
-import { trSegnato } from './lingua.js'
+import { tr, trSegnato } from './lingua.js'
 import {
   discountAmount,
   discountAfterChange,
@@ -110,7 +110,7 @@ import {
 } from './pagamento.js'
 import { coloreAutomatico, coloreValido } from './coloriConto.js'
 import { hoursBetweenIso, shiftDay } from './ore.js'
-import { nuovoLotto, nuovoIdLotto, lottiMossi, lottiDaTogliere } from './lotti.js'
+import { nuovoLotto, nuovoIdLotto, lottiMossi, lottiDaTogliere, lottiInGiacenza, resoDelLotto } from './lotti.js'
 import { MOTIVI_DI_CARICO } from './magazzinoPeriodo.js'
 import { businessDayKey, coverageStart, DEFAULT_CUTOFF_HOUR } from './businessDay.js'
 import { ORARIO_PREDEFINITO } from './orario.js'
@@ -1341,21 +1341,29 @@ function campoLotti(cur, delta, giacenza) {
 // motivo, «reso fornitore», nel gruppo degli acquisti: toglie dagli
 // acquisti del periodo, in pezzi e al costo del prodotto, e il consumo non
 // lo vede. Esce come uno scarico, ed è composto in memoria come il carico.
-export function resoAlFornitore(item, qty) {
+// `lottoId` dice quale lotto si rende (REQ-MAG-059); se manca è l'ultimo
+// arrivato. `null` è la giacenza senza lotto.
+export function resoAlFornitore(item, qty, { lottoId } = {}) {
   const delta = Number(qty)
   if (!(delta > 0)) throw new Error('Il reso si fa con un numero maggiore di zero.')
-  return movimentoDiMagazzino(item, -delta, 'reso fornitore')
+  const lotti = lottiInGiacenza(item)
+  if (lotti.length === 0) return movimentoDiMagazzino(item, -delta, 'reso fornitore')
+  const reso = resoDelLotto(item, delta, lottoId === undefined ? lotti.at(-1).id : lottoId)
+  if (!reso) throw new Error(tr('Nel lotto scelto non c’è questa quantità: il reso si registra lotto per lotto.'))
+  return movimentoDiMagazzino(item, -delta, 'reso fornitore', null, reso)
 }
 
 // Il movimento a mano, nei due versi: la giacenza si sposta con `increment`
 // (commutativo, si accoda offline) e il movimento lo dice col segno nel
 // tipo, la quantità sempre positiva come tutti gli altri.
-function movimentoDiMagazzino(item, delta, reason, datiLotto = null) {
+function movimentoDiMagazzino(item, delta, reason, datiLotto = null, reso = null) {
   const cur = articoloScrivibileInMano(item)
   const partenza = Number(cur.stock) || 0
   const carico = delta > 0 ? lottoDelCarico(cur, delta, datiLotto) : null
+  // Chi rende la merce senza lotto (`id` nullo) non ha una quantità da calare.
+  const patchReso = reso?.id ? { [`lotti.${reso.id}.qty`]: increment(delta) } : {}
   bgWrite(
-    () => updateDoc(doc(db, 'inventory_items', cur.id), { stock: increment(delta), ...(carico?.patch || {}) }),
+    () => updateDoc(doc(db, 'inventory_items', cur.id), { stock: increment(delta), ...(carico?.patch || patchReso) }),
     delta > 0 ? 'carico scorta' : 'reso scorta'
   )
   bgWrite(
@@ -1367,12 +1375,17 @@ function movimentoDiMagazzino(item, delta, reason, datiLotto = null) {
         qty: Math.abs(delta),
         unit: cur.unit ?? null,
         reason,
-        ...(carico ? carico.movimento : campoLotti(cur, delta)),
+        ...(carico ? carico.movimento : reso ? { lotti: [reso] } : campoLotti(cur, delta)),
         created_at: serverTimestamp(),
       }),
     'movimento scorta'
   )
-  return { ...cur, stock: partenza + delta, ...(carico ? { lotti: carico.lotti } : {}) }
+  const lotti = carico
+    ? carico.lotti
+    : reso?.id
+      ? { ...cur.lotti, [reso.id]: { ...cur.lotti[reso.id], qty: cur.lotti[reso.id].qty + delta } }
+      : null
+  return { ...cur, stock: partenza + delta, ...(lotti ? { lotti } : {}) }
 }
 
 // Carico a confezioni: aggiunge `count` bottiglie piene (+ eventuale bottiglia
