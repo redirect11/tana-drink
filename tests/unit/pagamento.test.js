@@ -10,6 +10,7 @@ import {
   orderDue,
   isFullyPaid,
   remainingItems,
+  unitaPagate,
   selectionAmount,
   paymentCloses,
   summaryMethod,
@@ -517,5 +518,58 @@ describe('la selezione portata ai due estremi', () => {
   it('senza righe non inventa niente', () => {
     expect(selezioneTotale([], true)).toEqual({ sel: {}, selUnita: {} })
     expect(selezioneTotale(null, false)).toEqual({ sel: {}, selUnita: {} })
+  })
+})
+
+// UN DRINK RIORDINATO DOPO CHE NE È STATO PAGATO UNO UGUALE (BUG-177).
+// Flavio, 04/12/2026: «il negroni non mi appare… ci potrei appizzare dei
+// soldi». Il pagato si toglieva da ogni riga dello stesso prodotto.
+describe('un prodotto già pagato in parte e riordinato si può ancora incassare', () => {
+  const negroni = (extra = {}) => ({ drink_id: 'negroni', name: 'Negroni', unit_price: 8, qty: 1, ...extra })
+  const paga = (...items) => [{ id: 'p1', amount: 1, method: 'banco', items }]
+  const conto = (righe, payments = []) => ({
+    total: 100,
+    payments,
+    comande: righe.map((items, i) => ({ id: `c${i}`, status: 'ricevuto', items })),
+  })
+
+  it('il conto del vocale: tre Tennent’s, due Negroni, una Ceres, e un Negroni dopo', () => {
+    const birre = [
+      { drink_id: 'tennents', name: 'Tennent’s', unit_price: 5, qty: 3 },
+      { drink_id: 'ceres', name: 'Ceres', unit_price: 5, qty: 1 },
+    ]
+    const o = conto(
+      [[...birre, negroni({ qty: 2 })], [negroni()]],
+      paga({ drink_id: 'tennents', name: 'Tennent’s', unit_price: 5, qty: 1 }, negroni({ qty: 2 }))
+    )
+    expect(remainingItems(o).map((r) => [r.name, r.qty])).toEqual([
+      ['Tennent’s', 2],
+      ['Ceres', 1],
+      ['Negroni', 1],
+    ])
+  })
+
+  it('le righe modificate restano separate: pagate le prime due, la terza c’è', () => {
+    const mod = negroni({ custom: true, note: 'poco ghiaccio' })
+    const o = conto([[mod, { ...mod }], [{ ...mod }]], paga(mod, { ...mod }))
+    expect(remainingItems(o)).toEqual([expect.objectContaining({ name: 'Negroni', qty: 1, key: 'negroni#2' })])
+  })
+
+  it('si toglie la riga uguale a quella pagata, non la prima del prodotto', () => {
+    const buono = negroni({ custom: true, name: 'Negroni riserva', unit_price: 12 })
+    const o = conto([[negroni(), buono]], paga(buono))
+    expect(remainingItems(o).map((r) => r.name)).toEqual(['Negroni'])
+  })
+
+  it('una riga corretta dopo l’incasso resta pagata', () => {
+    const o = conto([[negroni({ custom: true, unit_price: 9 })]], paga(negroni()))
+    expect(remainingItems(o)).toEqual([])
+  })
+
+  it('l’avanzo di una voce non prende la riga che ne aspetta un’altra', () => {
+    // Pagati due normali (uno poi tolto dal conto) e il riserva.
+    const buono = negroni({ custom: true, name: 'Negroni riserva', unit_price: 12 })
+    const righe = [buono, negroni(), negroni({ custom: true, note: 'senza arancia', unit_price: 8.5 })]
+    expect(unitaPagate(righe, paga(negroni({ qty: 2 }), buono))).toEqual([1, 1, 1])
   })
 })

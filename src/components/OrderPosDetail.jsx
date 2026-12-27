@@ -66,7 +66,7 @@ import {
   firmaRigheAccesa,
   firmaDi,
 } from '../lib/comande.js'
-import { paidAmount, dettaglioIncassi, scontoTotale } from '../lib/pagamento.js'
+import { paidAmount, dettaglioIncassi, scontoTotale, unitaPagate } from '../lib/pagamento.js'
 import { aggiunteInComandaNuova, isPersonale, puoGestireComande, puoSegnare } from '../lib/ruoli.js'
 import { spegnibile } from '../lib/sensoriDnd.js'
 import {
@@ -1103,19 +1103,22 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
   const contoAnnullato = !isNew && order?.workflow_status === ORDER_STATUSES.ANNULLATO
 
   const confirmedLines = useMemo(() => {
-    const remainingPaid = {}
-    for (const p of order?.payments || [])
-      for (const it of p.items || [])
-        if (it.drink_id) remainingPaid[it.drink_id] = (remainingPaid[it.drink_id] || 0) + (Number(it.qty) || 0)
     const out = []
-    for (const c of effComande) {
-      const comandaAnnullata = c.status === ORDER_STATUSES.ANNULLATO
-      if (comandaAnnullata && !contoAnnullato) continue
+    // QUALI COMANDE SI ELENCANO.
+    const inVista = effComande.filter((c) => {
+      if (c.status === ORDER_STATUSES.ANNULLATO && !contoAnnullato) return false
       // Su un conto annullato si elencano anche le comande annullate: è il
       // modo per capire cosa c'era dentro. Ma non quelle sparite in una
       // DIVISIONE: quei drink non sono spariti, sono nelle due comande
       // nate al loro posto, e comparirebbero due volte.
-      if (annullataPerDivisione(c)) continue
+      return !annullataPerDivisione(c)
+    })
+    // Le unità già pagate le conta la stessa funzione della schermata di
+    // pagamento (BUG-177), su tutte le righe in vista insieme.
+    const pagate = unitaPagate(inVista.flatMap((c) => c.items || []), order?.payments)
+    let riga = 0
+    for (const c of inVista) {
+      const comandaAnnullata = c.status === ORDER_STATUSES.ANNULLATO
       ;(c.items || []).forEach((it, idx) => {
         const base = {
           source: 'comanda',
@@ -1130,8 +1133,7 @@ export default function OrderPosDetail({ order: orderProp = null, apriPagamento 
           note: it.note || null,
           added_by: it.added_by || null,
         }
-        const paidHere = it.drink_id ? Math.min(it.qty, remainingPaid[it.drink_id] || 0) : 0
-        if (it.drink_id) remainingPaid[it.drink_id] -= paidHere
+        const paidHere = pagate[riga++]
         const unpaidQty = it.qty - paidHere
         // Stessa chiave della bozza da cui viene: la riga resta LO STESSO
         // nodo e non riparte da capo (vedi draftToItems).

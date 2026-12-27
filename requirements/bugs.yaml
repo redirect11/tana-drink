@@ -6945,10 +6945,12 @@ bugs:
       dello stesso prodotto. La stessa funzione serve il conto e il
       pagamento.
     in_produzione: true
-    status: todo
+    status: fixed
     generate_issue: true
     labels: [bug, pagamento, pos]
     severity: grave
     priority: P0
     requisiti: [REQ-PAG-010]
-    test_cases: []
+    test_cases:
+      - tests/unit/pagamento.test.js
+      - tests/sistema/riordinoDopoPagamento.spec.js
