@@ -1,5 +1,15 @@
 # Cosa è cambiato
 
+## 1.10.52 — 27 dicembre 2026 (produzione)
+
+Correzione urgente. Parte dalla 1.10.51 e non contiene le novità provate sul
+test come 1.10.52-beta … 1.10.56-beta, che arrivano con la 1.10.56.
+
+- **Un drink già pagato in parte e riordinato torna nel pagamento.** Con due
+  Negroni modificati (nota, ricetta o prezzo) già pagati, il terzo non
+  compariva nella colonna di sinistra e si rischiava di non farselo pagare
+  (BUG-177).
+
 ## 1.10.51 — 15 novembre 2026 (produzione)
 
 Provata sul test come 1.10.50-beta e 1.10.51-beta.
