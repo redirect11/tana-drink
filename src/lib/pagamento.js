@@ -40,6 +40,7 @@
 // che è esattamente il conto di ieri sera.
 
 import { aggregateItems } from './comande.js'
+import { ORDER_STATUSES } from './orderStatus.js'
 
 export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 
@@ -161,17 +162,66 @@ export function lordoResiduo(order) {
 
 export const isFullyPaid = (order) => orderDue(order) <= EPS && (Number(order?.total) || 0) > 0
 
+// ── OGNI UNITÀ PAGATA SI CONSUMA UNA VOLTA SOLA (BUG-177) ────────────
+//
+// Flavio, 04/12/2026: due Negroni pagati a parte, se ne aggiunge un altro, e
+// nella colonna del pagamento non c'è — «ci potrei appizzare dei soldi».
+//
+// Il pagato di un prodotto veniva tolto da OGNI sua riga. Finché le righe
+// dello stesso drink si sommano in una torna; ma quelle MODIFICATE (nota,
+// ricetta, prezzo) restano separate, con lo stesso drink_id: tre righe da
+// uno meno due pagati facevano tre volte meno uno, e sparivano tutte.
+//
+// Si parte dalle righe UGUALI a quella pagata (stesso nome e prezzo), perché
+// pagando il Negroni col gin buono è quello che esce dal conto e non quello
+// di listino; quello che avanza va sulle altre righe dello stesso prodotto —
+// una riga può aver cambiato nome o prezzo dopo l'incasso.
+//
+// Torna quante unità di ogni riga sono già pagate, nell'ordine delle righe.
+// La usano il conto e il pagamento: due conti diversi sulla stessa domanda
+// direbbero «pagato» da una parte e «da pagare» dall'altra.
+export function unitaPagate(righe, payments) {
+  const pagate = (righe || []).map(() => 0)
+  const consuma = (voce, qty, va) => {
+    let resta = qty
+    righe.forEach((r, i) => {
+      if (!(resta > 0) || r.drink_id !== voce.drink_id || !va(r)) return
+      const presa = Math.min(resta, Math.max(0, (Number(r.qty) || 0) - pagate[i]))
+      pagate[i] += presa
+      resta -= presa
+    })
+    return resta
+  }
+  const uguale = (voce) => (r) =>
+    (r.name ?? '') === (voce.name ?? '') &&
+    round2(r.unit_price) === round2(voce.unit_price) &&
+    // Modificata o no: gli incassi vecchi possono non dirlo.
+    (voce.custom == null || !!r.custom === !!voce.custom)
+  // Due giri: prima tutte le voci sulle righe uguali, poi gli avanzi. In uno
+  // solo l'avanzo di una voce prenderebbe la riga che ne aspettava un'altra.
+  const avanzi = []
+  for (const p of payments || [])
+    for (const voce of p.items || []) {
+      if (!voce.drink_id) continue
+      const resta = consuma(voce, Number(voce.qty) || 0, uguale(voce))
+      if (resta > 0) avanzi.push([voce, resta])
+    }
+  for (const [voce, resta] of avanzi) consuma(voce, resta, () => true)
+  return pagate
+}
+
 // Articoli ancora da pagare: aggregato dell'ordine meno le quantità già
-// coperte dai pagamenti registrati (match per drink_id; i custom hanno
-// un drink_id univoco per ordine).
+// coperte dai pagamenti registrati.
 export function remainingItems(order) {
-  const items = order?.comande?.length
-    ? aggregateItems(order.comande)
-    : order?.order_items || []
-  const paidQty = {}
-  for (const p of order?.payments || [])
-    for (const i of p.items || [])
-      if (i.drink_id) paidQty[i.drink_id] = (paidQty[i.drink_id] || 0) + (Number(i.qty) || 0)
+  // SI CONTA SULLE RIGHE SINGOLE E POI SI ACCORPA, come fa il conto: contando
+  // sulle righe accorpate le due schermate potevano segnare pagate due righe
+  // diverse. Le righe finite restano a zero fino al filtro, così l'indice
+  // nella chiave non si sposta dopo un incasso.
+  const vive = (order?.comande || []).filter((c) => c.status !== ORDER_STATUSES.ANNULLATO)
+  const righe = order?.comande?.length ? vive.flatMap((c) => c.items || []) : order?.order_items || []
+  const pagate = unitaPagate(righe, order?.payments)
+  const daPagare = righe.map((i, n) => ({ ...i, qty: (Number(i.qty) || 0) - pagate[n] }))
+  const items = order?.comande?.length ? aggregateItems([{ items: daPagare }]) : daPagare
   return items
     .map((i, idx) => ({
       // OGNI RIGA HA UNA CHIAVE SUA. Lo stesso prodotto può comparire su più
@@ -183,7 +233,7 @@ export function remainingItems(order) {
       drink_id: i.drink_id ?? null,
       name: i.name,
       unit_price: Number(i.unit_price) || 0,
-      qty: (Number(i.qty) || 0) - (paidQty[i.drink_id] || 0),
+      qty: i.qty,
       custom: i.custom ?? false,
     }))
     .filter((i) => i.qty > 0)
