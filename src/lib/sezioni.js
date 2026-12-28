@@ -24,6 +24,10 @@ const nelPiano = (impostazioni, id) => PIANO_DELLA_VOCE[id]?.(impostazioni) ?? t
 // in alto li mostrano con `trSegnato`, nella lingua di chi guarda.
 export const NAV_GESTIONALE = [
   ['coda', 'coda', daTradurre('Coda ordini')],
+  // LA SALA IN PIANTA (REQ-TAVOLI-003): una pagina sua, chiesta da Flavio il
+  // 04/12/2026, accanto agli ordini. Segue il modulo del menù e dei tavoli
+  // finché non c'è quello per i ristoranti (REQ-LIC-019).
+  ['tavoli', 'tavolo', daTradurre('Tavoli')],
   // La cassa è una sola: dentro ci sono flusso, lista ordini e chiusure
   // (vedi CassaTab). «Lista ordini» aveva una voce sua qui accanto, come
   // se fosse un altro mestiere.
@@ -77,6 +81,7 @@ export const NAV_GESTIONALE = [
 // sulla carta restano dei gestori (PrinterSetup, `gestore`).
 export const NAV_SALA = [
   ['coda', 'coda', daTradurre('Coda ordini')],
+  ['tavoli', 'tavolo', daTradurre('Tavoli')],
   ['servizio', 'servizio', daTradurre('Da servire')],
   ['stampante', 'stampante', daTradurre('Stampante')],
 ]
@@ -143,7 +148,7 @@ export function titoloPagina(pathname = '', search = '') {
 // È il pezzo che la Fase 3 del piano di sbrandizzazione chiede a questo
 // file: le voci del gestionale compaiono solo se il modulo è attivo.
 export function vociPerRuolo(role, impostazioni = null) {
-  if (!isGestore(role)) return NAV_SALA.filter(([id]) => nelPiano(impostazioni, id))
+  if (!isGestore(role)) return NAV_SALA.filter(([id]) => voceVisibile(impostazioni, id) && nelPiano(impostazioni, id))
   return NAV_GESTIONALE.filter(
     ([id, , , vede]) => (!vede || vede(role)) && voceVisibile(impostazioni, id) && nelPiano(impostazioni, id)
   )

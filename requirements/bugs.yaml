@@ -6802,3 +6802,155 @@ bugs:
     priority: P3
     requisiti: [REQ-STAFF-017]
     test_cases: [tests/component/AppHeader.test.jsx]
+  - id: BUG-172
+    title: "Il test di sistema del mazzo agganciato fallisce una volta su tre: scorrendo, il mazzo non risulta «incollato»"
+    area: "tests/sistema/carteAgganciate.spec.js:41, src/lib/useIncollata.js, src/components/MenuCarte.jsx"
+    description: >
+      Visto il 18/11/2026 nel cancello della 1.10.56-beta verso develop.
+      Il test «scorrendo, il mazzo resta sotto la barra; il tasto per
+      tornarci non c'è» (REQ-MENU-029) porta la pagina in fondo con
+      `window.scrollTo` e si aspetta il mazzo con la classe `incollata`:
+      una volta su tre il mazzo resta `k-mazzo` per tutta l'attesa
+      (`toHaveClass(/incollata/)`, «Received string: "k-mazzo"»). Rilanciato
+      con `--repeat-each=3`: 1 rosso e 8 verdi, uguale su release/1.10.x
+      senza le modifiche del giro di /simplify, quindi c'era già.
+      PESA SUL CANCELLO: «Sistema (Playwright)» è obbligatorio per il merge
+      in develop, e un rosso che non c'entra ferma una pull request finché
+      non si rilancia.
+      DA CAPIRE se è il test o il menù [ipotesi, non provate]: la classe la
+      decide useIncollata con un IntersectionObserver, e la linea a cui il
+      mazzo si ferma si misura una volta, quando si comincia a osservare
+      (`fondoDellaBarra`): se in quell'istante la barra in alto non ha
+      ancora la sua altezza, la linea è sbagliata e il salto in fondo alla
+      pagina può non far scattare il cambio. Se è così il difetto è del menù,
+      e al banco si vedrebbe come il mazzo agganciato senza il suo fondo
+      pieno; non è stato segnalato da nessuno.
+    in_produzione: false
+    status: todo
+    generate_issue: true
+    labels: [bug, test, menu]
+    severity: lieve
+    priority: P2
+    requisiti: [REQ-MENU-029]
+    test_cases: []
+  - id: BUG-173
+    title: "La nota dell'ordine del cliente suggerisce di scrivere le allergie, un dato sulla salute"
+    area: "src/components/OrderSummary.jsx:376, firestore.rules (orders), la comanda stampata"
+    description: >
+      Dall'analisi dei dati personali per la regia (17/11/2026, punto 5
+      «categorie particolari»), registrato su via libera di Daniele il
+      19/11/2026. Il segnaposto della nota dell'ordine dal telefono dice
+      «Note per il bancone (facoltative): allergie, ghiaccio, varianti…»:
+      un'allergia è un dato sulla salute (art. 9 GDPR), e l'app la chiede
+      senza consenso esplicito. Quella nota si legge col `get` aperto a chi
+      ha l'id del conto, col `list` anonimo del tabellone finché il conto è
+      in lavorazione (BUG-174), si stampa sulla comanda e resta per sempre.
+      LA PROPOSTA [da verificare col legale]: togliere «allergie» dal
+      segnaposto, oppure chiedere il consenso esplicito; dire
+      nell'informativa che i campi liberi non vanno usati per dati sulla
+      salute. Il testo a schermo segue il registro di chi ordina.
+    in_produzione: true
+    status: todo
+    generate_issue: true
+    labels: [bug, sicurezza, clienti]
+    severity: media
+    priority: P2
+    requisiti: [REQ-CLI-001]
+    test_cases: []
+  - id: BUG-174
+    title: "I conti in lavorazione si leggono senza accesso interi, con l'email di chi li ha battuti, il token delle notifiche e le note (terzo passo di BUG-093)"
+    area: "firestore.rules (orders: list anonimo del tabellone), src/lib/api.js, coda.js, printer.js, storiaOrdine, cassa.js"
+    description: >
+      Il «terzo passo» lasciato fuori da BUG-093 (fixed), registrato a parte
+      su via libera di Daniele il 19/11/2026. Il tabellone dei clienti legge
+      senza accesso (`list` anonimo) i conti con `comande_statuses` in
+      lavorazione, e le regole non sanno proiettare i campi: i documenti
+      tornano INTERI, con `placed_by` (l'email di chi ha battuto il conto),
+      `push_token`, `customer_uid`, il nome e le note. Il recinto è stretto
+      (solo i conti in lavorazione, non l'archivio), ma quei campi si
+      leggono da chiunque.
+      LA CORREZIONE: spostare `placed_by`, `push_token`, `customer_uid` e le
+      note in un sottodocumento a lettura ristretta; `placed_by` è letto in
+      mezza app, quindi tocca coda, conto e stampa (test di sistema
+      obbligatorio, local-first). Insieme va imposto App Check (BUG-092).
+      Stima dell'analisi del 17/11: 3-5 giorni insieme a BUG-092.
+    in_produzione: true
+    status: todo
+    generate_issue: true
+    labels: [bug, sicurezza]
+    severity: media
+    priority: P2
+    requisiti: [REQ-SIC-001]
+    test_cases: []
+  - id: BUG-175
+    title: "Le paghe dello staff le legge ogni bartender, non solo l'admin"
+    area: "firestore.rules:669-672 (staff_rates), src/lib/api.js"
+    description: >
+      Dall'analisi dei dati personali per la regia (17/11/2026), registrato
+      su via libera di Daniele il 19/11/2026. `staff_rates` (nome e tariffa
+      oraria storicizzata di ogni persona) ha `allow read: if isBartender()`,
+      e `isBartender` comprende tutti i bartender, non solo chi gestisce le
+      paghe: ogni bartender può leggere quanto prende ogni collega. È un dato
+      sulla retribuzione. La stessa lettura passa anche da «Esporta tutto»
+      (BUG-176).
+      LA CORREZIONE: lettura all'admin (e a ciascuno la propria riga, se
+      serve a «Le mie ore»), con i test delle regole che lo provano.
+    in_produzione: true
+    status: todo
+    generate_issue: true
+    labels: [bug, sicurezza]
+    severity: media
+    priority: P2
+    requisiti: [REQ-STAFF-006, REQ-SIC-001]
+    test_cases: []
+  - id: BUG-176
+    title: "«Esporta tutto» lo può fare anche il bartender, e non resta traccia di chi ha esportato"
+    area: "src/components/BackupPanel.jsx, src/lib/backup.js, src/lib/sezioni.js:65"
+    description: >
+      Dall'analisi dei dati personali per la regia (17/11/2026, punto 8),
+      registrato su via libera di Daniele il 19/11/2026. «Esporta tutto», in
+      Impostazioni → Backup e ripristino, scarica 33 raccolte (conti,
+      clienti, ore, paghe, buoni, pagamenti…). La voce Impostazioni non è
+      riservata all'admin e il pannello riserva all'admin solo il
+      ripristino: l'esportazione la fa anche il bartender, e non resta
+      nessuna traccia di chi l'ha fatta e quando.
+      LA CORREZIONE: esportazione all'admin, con una riga di registro (chi,
+      quando) che l'admin vede. È il pezzo che REQ-SIC-014 (l'esportazione
+      completa del titolare) dà per scontato.
+    in_produzione: true
+    status: todo
+    generate_issue: true
+    labels: [bug, sicurezza]
+    severity: media
+    priority: P2
+    requisiti: [REQ-DATI-001, REQ-SIC-014]
+    test_cases: []
+  - id: BUG-177
+    title: "Un drink già pagato in parte e riordinato non compare nel pagamento: si rischia di non farselo pagare"
+    area: "src/lib/pagamento.js (remainingItems), src/components/OrderPosDetail.jsx (righe pagate)"
+    description: >
+      Vocale di Flavio del 04/12/2026: un conto con tre Tennent's, due
+      Negroni e una Ceres; pagati a parte due Negroni e una Tennent's, si
+      aggiunge un altro Negroni, e nella colonna di sinistra del pagamento
+      quel Negroni non c'è: «ci potrei appizzare dei soldi».
+      LA CAUSA: la quantità già pagata di un prodotto veniva tolta da OGNI
+      sua riga, invece che una volta sola. Le righe dei drink normali si
+      sommano in una e il conto torna; quelle MODIFICATE (nota, ricetta o
+      prezzo) restano separate, e ognuna perdeva tutto il pagato: due
+      pagati meno la riga nuova da uno fa meno uno, e la riga spariva.
+      Il totale dovuto restava giusto: mancava la voce da scegliere, quindi
+      dividendo il conto quel drink non lo chiedeva nessuno.
+      LA CORREZIONE: ogni unità pagata si consuma una volta, prima sulla
+      riga uguale a quella pagata (stesso nome e prezzo), poi sulle altre
+      dello stesso prodotto. La stessa funzione serve il conto e il
+      pagamento.
+    in_produzione: true
+    status: fixed
+    generate_issue: true
+    labels: [bug, hotfix, pagamento, pos]
+    severity: grave
+    priority: P0
+    requisiti: [REQ-PAG-010]
+    test_cases:
+      - tests/unit/pagamento.test.js
+      - tests/sistema/riordinoDopoPagamento.spec.js

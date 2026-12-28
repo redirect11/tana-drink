@@ -13,6 +13,7 @@
 
 import { ORDER_STATUSES, etichettaMetodo, formatPrice } from './orderStatus.js'
 import { formatoAttivo, tr } from './lingua.js'
+import { nomeRuolo } from './ruoli.js'
 
 const iso = (v) => {
   if (!v) return null
@@ -40,16 +41,20 @@ export function attore(chi) {
     const v = chi.trim()
     if (!v) return null
     // Una strada vecchia scriveva solo il ruolo: meglio quello che niente.
-    if (RUOLI_NOTI.has(v.toLowerCase())) return v.toLowerCase()
+    if (RUOLI_NOTI.has(v.toLowerCase())) return nomeLivello(v)
     return soloNome(v)
   }
   const nome = soloNome(chi.name) || soloNome(chi.email)
   const ruolo = chi.role || chi.ruolo || null
-  if (!nome) return ruolo ? String(ruolo).toLowerCase() : null
+  if (!nome) return ruolo ? nomeLivello(ruolo) : null
   return ruolo && String(ruolo).toLowerCase() !== nome.toLowerCase()
-    ? `${nome} (${String(ruolo).toLowerCase()})`
+    ? `${nome} (${nomeLivello(ruolo)})`
     : nome
 }
+
+// Il ruolo come si legge altrove (REQ-STAFF-021): «Livello B», non
+// «bartender». Quello che non è un ruolo resta com'è scritto.
+const nomeLivello = (ruolo) => nomeRuolo(String(ruolo).toLowerCase()) ?? String(ruolo).toLowerCase()
 
 // «banco@tana.local» → «banco». Quello che sta prima della chiocciola è il
 // nome con cui si chiamano fra loro; il dominio non lo legge nessuno.

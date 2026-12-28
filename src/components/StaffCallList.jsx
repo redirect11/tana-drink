@@ -8,7 +8,7 @@ import {
   clockIn,
   clockOut,
 } from '../lib/api.js'
-import { etichettaRuolo } from '../lib/ruoli.js'
+import { etichettaPersona } from '../lib/ruoli.js'
 import Icona, { ConIcona } from './Icona.jsx'
 import { tr } from '../lib/lingua.js'
 
@@ -119,7 +119,7 @@ export default function StaffCallList({ mostraSeVuoto = false }) {
               {/* Sotto il nome: ruolo e, se è in servizio, da che ora. È la
                   prima cosa che si vuole sapere di chi si sta per chiamare. */}
               <div className="desc">
-                <ConIcona testo={etichettaRuolo(u.role) ?? u.role} />
+                <ConIcona testo={etichettaPersona(u.role, u.mansione)} />
                 {/* "dentro/fuori" si leggeva come "dentro o fuori dal locale":
                     qui si parla di TURNO, cioè di chi ha timbrato. */}
                 {turnoAperto(u.uid)

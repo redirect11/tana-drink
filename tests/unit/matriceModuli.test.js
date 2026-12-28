@@ -46,7 +46,7 @@ import { licenzeDaProvare, righeACoppie, coppieDaCoprire, coppieDiRiga } from '.
 //   collezioni   — dove le regole lo vogliono per scrivere;
 //   cliente      — la domanda che fanno le pagine del cliente.
 const PROMESSE = {
-  menu_tavoli: { gestionale: ['vista-cliente'], cliente: menuDigitaleAttivo },
+  menu_tavoli: { gestionale: ['vista-cliente', 'tavoli'], cliente: menuDigitaleAttivo },
   ordini_cliente: { richiede: ['menu_tavoli'], cliente: ordinazioneClientiAttiva },
   clienti: { collezioni: ['customers'], cliente: accountClientiAttivi },
   magazzino: {

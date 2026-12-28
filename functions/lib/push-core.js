@@ -311,7 +311,36 @@ function destinatariPush(tokens, { dispositivoOrigine = null } = {}) {
     })
 }
 
+// A CHI È SOSPESO NON SQUILLA NIENTE (REQ-STAFF-022). Flavio, 04/12/2026:
+// «quando un utente passa in modalità SOSPESO non gli devono arrivare le
+// notifiche». La sospensione chiude l'accesso, ma la riga del suo telefono
+// restava in `staff_tokens`.
+//
+// `utenze` è la risposta di `getUsers` sugli uid delle righe: chi c'è
+// ({ uid, disabled }) e chi non esiste più. Null = non si è potuto chiedere:
+// si avvisano tutti, perché un avviso in più si chiude e uno in meno è un
+// drink che non parte. Una riga senza `uid` (di prima che si scrivesse) resta.
+function senzaSospesi(righe, utenze) {
+  if (!utenze) return righe || []
+  const attivi = new Set((utenze.users || []).filter((u) => !u.disabled).map((u) => u.uid))
+  // La riga vecchia dello stesso telefono può non avere `uid`: si riconosce
+  // dal token, come in destinatariPush.
+  const suoi = new Set((righe || []).filter((r) => r.uid && !attivi.has(r.uid)).map((r) => r.token))
+  return (righe || []).filter((r) => (r.uid ? attivi.has(r.uid) : !suoi.has(r.token)))
+}
+
+// Gli uid da chiedere, una volta ciascuno e a gruppi: `getUsers` ne accetta
+// cento per volta.
+function gruppiDiUid(righe, quanti = 100) {
+  const uid = [...new Set((righe || []).map((r) => r.uid).filter(Boolean))]
+  const gruppi = []
+  for (let i = 0; i < uid.length; i += quanti) gruppi.push(uid.slice(i, i + quanti))
+  return gruppi
+}
+
 module.exports = {
+  senzaSospesi,
+  gruppiDiUid,
   terminaliDi,
   countComande,
   idsPronte,

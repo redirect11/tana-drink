@@ -72,7 +72,9 @@ export const MODULI_PREMIUM = {
   // stesso id del listino della regia (piani.json).
   menu_tavoli: {
     chiave: 'modulo_menu_tavoli_enabled',
-    sezioni: ['vista-cliente'],
+    // I tavoli in pianta (REQ-TAVOLI-003) stanno qui finché il modulo per i
+    // ristoranti non è concordato con la regia (REQ-LIC-019).
+    sezioni: ['vista-cliente', 'tavoli'],
     icona: 'telefono',
     label: daTradurre('Menù digitale e tavoli'),
     descrizione: daTradurre('Il menù sul telefono del cliente, con il QR al tavolo e la vista cliente nel gestionale.'),

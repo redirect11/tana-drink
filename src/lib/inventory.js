@@ -1049,7 +1049,8 @@ export function schedaCompletata(prima, patch) {
 // caricate, che appartiene alla storia dell'originale.
 export function copiaProdotto(item) {
   if (!item) return null
-  const { id, created_at, stock, bottles_total, ...resto } = item // eslint-disable-line no-unused-vars
+  // I lotti sono merce entrata: restano dell'originale, come la giacenza.
+  const { id, created_at, stock, bottles_total, lotti, ...resto } = item // eslint-disable-line no-unused-vars
   return {
     ...resto,
     name: `${item.name || 'Prodotto'} (copia)`,

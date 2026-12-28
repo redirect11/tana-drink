@@ -5,7 +5,7 @@
 // (nessuna function necessaria nel docker-compose).
 import { httpsCallable } from 'firebase/functions'
 import { functions } from './firebaseClient.js'
-import { RUOLI } from './ruoli.js'
+import { RUOLI, mansionePulita } from './ruoli.js'
 import { senzaFunctions, MESSAGGI_PIANO } from './limiti.js'
 
 // Nella demo mai l'emulatore: non si parla con nessun server (REQ-FLOTTA-019).
@@ -96,31 +96,42 @@ async function utenzeEmulatore() {
     uid: u.localId,
     email: u.email,
     name: u.displayName || null,
-    role: safeRole(u.customAttributes),
+    role: claimEmulatore(u.customAttributes).role || 'cliente',
+    mansione: claimEmulatore(u.customAttributes).mansione || null,
     disabled: !!u.disabled,
     created_at: u.createdAt ? new Date(Number(u.createdAt)).toISOString() : null,
     last_login_at: u.lastLoginAt ? new Date(Number(u.lastLoginAt)).toISOString() : null,
   }))
 }
 
-export async function createStaff({ email, password, role, name }) {
-  if (!isEmulator) return call({ action: 'create', email, password, role, name })
+export async function createStaff({ email, password, role, name, mansione = '' }) {
+  if (!isEmulator) return call({ action: 'create', email, password, role, name, mansione })
   const created = await emulatorRequest('accounts', { email, password })
   await emulatorRequest('accounts:update', {
     localId: created.localId,
     displayName: (name || '').trim() || undefined,
-    customAttributes: JSON.stringify({ role }),
+    customAttributes: attributi(role, mansione),
   })
   return { uid: created.localId, email, name: (name || '').trim() || null, role }
 }
 
-export async function setStaffRole(uid, role) {
-  if (!isEmulator) return call({ action: 'setRole', uid, role })
+// `mansione` è il ruolo scritto a mano (REQ-STAFF-021): sta nei claim, che
+// scrive solo la Function. Vuoto lo toglie.
+export async function setStaffRole(uid, role, mansione = '') {
+  if (!isEmulator) return call({ action: 'setRole', uid, role, mansione })
   return emulatorRequest('accounts:update', {
     localId: uid,
-    // Declassare a cliente vuol dire togliere il claim, non scriverne uno.
-    customAttributes: role === 'cliente' ? JSON.stringify({}) : JSON.stringify({ role }),
+    customAttributes: attributi(role, mansione),
   })
+}
+
+// Il solo ruolo scritto, che si cambia anche a se stessi: il livello lo
+// riprende chi scrive dall'utenza, non dall'elenco che si ha a schermo.
+export async function setStaffMansione(uid, mansione) {
+  if (!isEmulator) return call({ action: 'setMansione', uid, mansione })
+  const utente = (await utenzeEmulatore()).find((u) => u.uid === uid)
+  if (!utente) throw new Error('Utente non trovato.')
+  return emulatorRequest('accounts:update', { localId: uid, customAttributes: attributi(utente.role, mansione) })
 }
 
 // Sospende l'accesso senza cancellare nulla: l'account resta, con i suoi
@@ -136,10 +147,17 @@ export async function removeStaff(uid) {
   return emulatorRequest('accounts:delete', { localId: uid })
 }
 
-function safeRole(customAttributes) {
+// Come fa la Function: declassare a cliente vuol dire togliere il claim del
+// ruolo, non scriverne uno.
+function attributi(role, mansione) {
+  const testo = mansionePulita(mansione)
+  return JSON.stringify({ ...(role === 'cliente' ? {} : { role }), ...(testo ? { mansione: testo } : {}) })
+}
+
+function claimEmulatore(customAttributes) {
   try {
-    return JSON.parse(customAttributes || '{}').role || 'cliente'
+    return JSON.parse(customAttributes || '{}') || {}
   } catch {
-    return 'cliente'
+    return {}
   }
 }

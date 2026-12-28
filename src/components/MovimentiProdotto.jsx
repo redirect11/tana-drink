@@ -136,6 +136,19 @@ export default function MovimentiProdotto({ item, onClose }) {
                     <div className="summary-row" key={m.id}>
                       <span className="muted small">
                         {quando(m.created_at)} · {trSegnato(etichettaTipo(m.tipo))}
+                        {/* I lotti toccati (REQ-MAG-059): la quantità di
+                            ciascuno serve solo quando sono più d'uno. */}
+                        {(m.lotti || []).map((l, i) => (
+                          <span key={l.id ?? 'senza'}>
+                            {i === 0 ? ' · ' : ', '}
+                            {!l.id
+                              ? tr('senza lotto')
+                              : l.codice
+                                ? tr('lotto {codice}', { codice: l.codice })
+                                : tr('lotto senza codice')}
+                            {m.lotti.length > 1 && ` (${formatQty(l.qty, item.unit)})`}
+                          </span>
+                        ))}
                       </span>
                       <span>{q(m.q)}</span>
                     </div>

@@ -269,7 +269,7 @@ describe('le voci che il piano toglie', () => {
   it('alla sala spariscono stampante e «Da servire»; alla Tana ci sono', () => {
     const voci = (imp) => vociPerRuolo('staff', imp).map(([id]) => id)
     expect(voci(free)).toEqual(['coda'])
-    expect(voci(TANA)).toEqual(['coda', 'servizio', 'stampante'])
+    expect(voci(TANA)).toEqual(['coda', 'tavoli', 'servizio', 'stampante'])
     // Prima che le impostazioni arrivino, come sempre.
     expect(voci(null)).toEqual(['coda', 'servizio', 'stampante'])
   })

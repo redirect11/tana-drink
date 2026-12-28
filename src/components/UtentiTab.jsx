@@ -6,6 +6,7 @@ import {
   listUtenti,
   createStaff,
   setStaffRole,
+  setStaffMansione,
   setStaffDisabled,
   removeStaff,
 } from '../lib/staffApi.js'
@@ -20,7 +21,10 @@ import { associazioniDi, nomeOperatore } from '../lib/operatore.js'
 import {
   RUOLI,
   RUOLI_ASSEGNABILI,
+  MANSIONE_MAX,
   etichettaRuolo,
+  etichettaPersona,
+  mansionePulita,
   RUOLO_DESCRIZIONE,
   isAdmin,
 } from '../lib/ruoli.js'
@@ -59,6 +63,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
   const [confirm, setConfirm] = useState(null) // { title, message, danger, run }
   const [cambioRuolo, setCambioRuolo] = useState(null) // utente da nominare
   const [ruoloScelto, setRuoloScelto] = useState('staff')
+  const [mansioneScelta, setMansioneScelta] = useState('')
   const [cerca, setCerca] = useState('')
   const [tuttiClienti, setTuttiClienti] = useState(false)
 
@@ -67,6 +72,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [nuovoRuolo, setNuovoRuolo] = useState('staff')
+  const [nuovaMansione, setNuovaMansione] = useState('')
 
   const [pendingCalls, setPendingCalls] = useState([])
   const [callTarget, setCallTarget] = useState(null)
@@ -138,7 +144,8 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
   async function handleCreate(e) {
     e.preventDefault()
     await run(async () => {
-      await createStaff({ email: email.trim(), password, role: nuovoRuolo, name: name.trim() })
+      await createStaff({ email: email.trim(), password, role: nuovoRuolo, name: name.trim(), mansione: mansionePulita(nuovaMansione) })
+      setNuovaMansione('')
       setName('')
       setEmail('')
       setPassword('')
@@ -173,7 +180,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
           {u.disabled && <span className="pill annullato" style={{ marginLeft: 6 }}>{tr('sospeso')}</span>}
         </div>
         <div className="desc">
-          <ConIcona testo={etichettaRuolo(u.role) ?? u.role} />
+          <ConIcona testo={etichettaPersona(u.role, u.mansione)} />
           {u.name && u.email ? ` · ${u.email}` : ''}
         </div>
       </div>
@@ -192,19 +199,24 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
             </button>
           )
         )}
+        {/* Anche su di sé: il proprio livello non si tocca, ma il ruolo
+            scritto sì (REQ-STAFF-021). La finestra mostra solo quello. */}
+        {admin && (
+          <button
+            className="btn ghost small"
+            disabled={busy}
+            title={u.uid === myUid ? tr('Scrivi il ruolo') : tr('Cambia livello e ruolo')}
+            onClick={() => {
+              setRuoloScelto(u.role)
+              setMansioneScelta(u.mansione || '')
+              setCambioRuolo(u)
+            }}
+          >
+            <Icona nome="ruolo" gruppo="tasti" /> {tr('Ruolo')}
+          </button>
+        )}
         {admin && u.uid !== myUid && (
           <>
-            <button
-              className="btn ghost small"
-              disabled={busy}
-              title={tr('Cambia ruolo')}
-              onClick={() => {
-                setRuoloScelto(u.role)
-                setCambioRuolo(u)
-              }}
-            >
-              <Icona nome="ruolo" gruppo="tasti" /> {tr('Ruolo')}
-            </button>
             <button
               className="btn ghost small"
               disabled={busy}
@@ -259,7 +271,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
       {!admin && (
         <div className="card settings-section">
           <p className="muted small" style={{ margin: 0 }}>
-            {tr('I ruoli li assegna l’admin. Da qui puoi consultare l’elenco e chiamare un collega col cerca-persone.')}
+            {tr('I livelli li assegna un Livello A. Da questa pagina si consulta l’elenco e si chiama un collega col cerca-persone.')}
           </p>
         </div>
       )}
@@ -273,7 +285,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
       {admin && sezione === 'nuovo' && (
         <div className="card settings-section">
           <p className="muted small" style={{ margin: '0 0 10px' }}>
-            {tr('Serve solo per creare un account al posto di qualcuno. Chi si registra da sé compare fra i clienti: gli dai il ruolo e basta.')}
+            {tr('Serve solo per creare un account al posto di qualcuno. Chi si registra da sé compare fra i clienti: basta assegnargli un livello.')}
           </p>
           {(
             <form onSubmit={handleCreate}>
@@ -305,7 +317,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={tr('da comunicare al collaboratore')}
               />
-              <label>{tr('Ruolo')}</label>
+              <label>{tr('Livello')}</label>
               <div className="mode-choice">
                 {RUOLI.map((value) => (
                   <button
@@ -321,6 +333,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
               <p className="muted small" style={{ margin: '8px 0 0' }}>
                 {trSegnato(RUOLO_DESCRIZIONE[nuovoRuolo])}
               </p>
+              <CampoMansione id="staff-mansione" valore={nuovaMansione} onCambia={setNuovaMansione} />
               <button className="btn block" style={{ marginTop: 12 }} type="submit" disabled={busy}>
                 {busy ? tr('Creo…') : <><Icona nome="aggiungi" gruppo="tasti" /> {tr('Crea account')}</>}
               </button>
@@ -337,7 +350,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
         <>
       <div className="card settings-section">
         <h3>{tr('Personale ({n})', { n: personale.length })}</h3>
-        {personale.length === 0 && <div className="empty">{tr('Nessun account con un ruolo.')}</div>}
+        {personale.length === 0 && <div className="empty">{tr('Nessun account con un livello.')}</div>}
         {personale.map(riga)}
       </div>
 
@@ -345,7 +358,7 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
         <div className="card settings-section">
           <h3>{tr('Clienti registrati ({n})', { n: clienti.length })}</h3>
           <p className="muted small" style={{ margin: '0 0 10px' }}>
-            {tr('Si sono registrati dal sito. Non vedono nulla del gestionale finché non gli dai un ruolo.')}
+            {tr('Si sono registrati dal sito. Non vedono nulla del gestionale finché non ricevono un livello.')}
           </p>
           <input
             type="search"
@@ -379,43 +392,55 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
             <h3 style={{ marginTop: 0 }}>
               {tr('Ruolo di {nome}', { nome: cambioRuolo.name || cambioRuolo.email })}
             </h3>
-            <div className="mode-choice" style={{ flexWrap: 'wrap' }}>
-              {RUOLI_ASSEGNABILI.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`mode-option${ruoloScelto === value ? ' active' : ''}`}
-                  onClick={() => setRuoloScelto(value)}
-                >
-                  <ConIcona testo={etichettaRuolo(value)} />
-                </button>
-              ))}
-            </div>
-            <p className="muted small" style={{ marginBottom: 4 }}>
-              {trSegnato(RUOLO_DESCRIZIONE[ruoloScelto])}
-            </p>
-            <p className="muted small" style={{ marginTop: 0 }}>
-              {tr('Il nuovo ruolo vale dal suo prossimo accesso.')}
-            </p>
+            {cambioRuolo.uid !== myUid && (
+              <>
+                <div className="mode-choice" style={{ flexWrap: 'wrap' }}>
+                  {RUOLI_ASSEGNABILI.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`mode-option${ruoloScelto === value ? ' active' : ''}`}
+                      onClick={() => setRuoloScelto(value)}
+                    >
+                      <ConIcona testo={etichettaRuolo(value)} />
+                    </button>
+                  ))}
+                </div>
+                <p className="muted small" style={{ marginBottom: 4 }}>
+                  {trSegnato(RUOLO_DESCRIZIONE[ruoloScelto])}
+                </p>
+                <p className="muted small" style={{ marginTop: 0 }}>
+                  {tr('Il nuovo livello vale dal suo prossimo accesso.')}
+                </p>
+              </>
+            )}
+            <CampoMansione id="ruolo-mansione" valore={mansioneScelta} onCambia={setMansioneScelta} />
             <div className="row" style={{ gap: 10, marginTop: 12 }}>
               <button className="btn ghost grow" onClick={() => setCambioRuolo(null)}>
                 {tr('Annulla')}
               </button>
               <button
                 className="btn grow"
-                disabled={busy || ruoloScelto === cambioRuolo.role}
+                disabled={
+                  busy ||
+                  (ruoloScelto === cambioRuolo.role &&
+                    mansionePulita(mansioneScelta) === (cambioRuolo.mansione || ''))
+                }
                 onClick={() => {
                   const u = cambioRuolo
                   const nuovo = ruoloScelto
+                  const mansione = mansionePulita(mansioneScelta)
                   setCambioRuolo(null)
-                  if (isAdmin(nuovo)) {
+                  if (nuovo === u.role) {
+                    run(() => setStaffMansione(u.uid, mansione))
+                  } else if (isAdmin(nuovo)) {
                     setConfirm({
-                      title: tr('Nominare admin {email}?', { email: u.email }),
-                      message: tr('Un admin ha accesso completo e può cambiare i ruoli di tutti, incluso il tuo.'),
-                      run: () => run(() => setStaffRole(u.uid, nuovo)),
+                      title: tr('Assegnare il Livello A a {email}?', { email: u.email }),
+                      message: tr('Il Livello A ha accesso completo e può cambiare i livelli di tutti, compreso quello di chi sta assegnando.'),
+                      run: () => run(() => setStaffRole(u.uid, nuovo, mansione)),
                     })
                   } else {
-                    run(() => setStaffRole(u.uid, nuovo))
+                    run(() => setStaffRole(u.uid, nuovo, mansione))
                   }
                 }}
               >
@@ -469,6 +494,27 @@ export default function UtentiTab({ role = null, sezioneIniziale = 'utenze' }) {
   )
 }
 
+// IL RUOLO SCRITTO A MANO (REQ-STAFF-021), uguale nella creazione e nella
+// finestra del livello.
+function CampoMansione({ id, valore, onCambia }) {
+  return (
+    <>
+      <label htmlFor={id}>{tr('Ruolo (facoltativo)')}</label>
+      <input
+        id={id}
+        type="text"
+        maxLength={MANSIONE_MAX}
+        value={valore}
+        onChange={(e) => onCambia(e.target.value)}
+        placeholder={tr('es. Responsabile di sala')}
+      />
+      <p className="muted small" style={{ margin: '4px 0 0' }}>
+        {tr('Compare accanto al livello. Non cambia i permessi, che dipendono solo dal livello.')}
+      </p>
+    </>
+  )
+}
+
 // ── CHI PUÒ APRIRE LA CASSA, PER OGNI ACCOUNT (REQ-STAFF-016) ────────
 //
 // All'apertura della cassa si sceglie chi sta lavorando fra gli admin: qui
@@ -512,7 +558,7 @@ function ChiApreLaCassa({ utenti }) {
       <div className="card settings-section">
         <h3>{tr('Chi apre la cassa')}</h3>
         <p className="muted small" style={{ margin: 0 }}>
-          {tr('C’è un solo account admin: all’apertura della cassa non c’è niente da scegliere. La domanda compare da quando ce n’è più d’uno.')}
+          {tr('C’è un solo account di Livello A: all’apertura della cassa non c’è niente da scegliere. La domanda compare da quando ce n’è più d’uno.')}
         </p>
       </div>
     )

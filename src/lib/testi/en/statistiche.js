@@ -138,8 +138,8 @@ export default {
   Minimo: 'Minimum',
   'Minimo con l’extra': 'Minimum with extra',
   'Minimo di {giorno}': 'Minimum for {giorno}',
-  'Nei mesi dei fogli (gennaio 2025 – luglio 2026) è quello scritto nel foglio. Nei mesi dell’app è il costo del personale di quel giorno — ore effettive per i giorni passati, turni programmati per quelli a venire, alla paga in vigore — più l’extra deciso dall’admin, che si scrive toccando il minimo del giorno. Un giorno senza ore e senza extra non ha minimo.':
-    'In the spreadsheet months (January 2025 – July 2026) it is the figure written in the sheet. In the app months it is the staff cost for that day — actual hours for past days, scheduled shifts for upcoming ones, at the current pay rate — plus the extra set by the admin, entered by tapping the day’s minimum. A day with no hours and no extra has no minimum.',
+  'Nei mesi dei fogli (gennaio 2025 – luglio 2026) è quello scritto nel foglio. Nei mesi dell’app è il costo del personale di quel giorno — ore effettive per i giorni passati, turni programmati per quelli a venire, alla paga in vigore — più l’extra deciso da un Livello A, che si scrive toccando il minimo del giorno. Un giorno senza ore e senza extra non ha minimo.':
+    'In the spreadsheet months (January 2025 – July 2026) it is the figure written in the sheet. In the app months it is the staff cost for that day — actual hours for past days, scheduled shifts for upcoming ones, at the current pay rate — plus the extra set by a Level A account, entered by tapping the day’s minimum. A day with no hours and no extra has no minimum.',
   'Nessun conto in questa serata.': 'No bills on this evening.',
   'Nessun ordine ancora: le statistiche compaiono dopo la prima giornata di lavoro.':
     'No orders yet: statistics appear after the first working day.',

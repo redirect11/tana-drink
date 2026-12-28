@@ -368,7 +368,7 @@ function Spiegazione() {
       <Didascalia>
         <strong>{tr('Da dove viene il minimo.')}</strong>{' '}
         {tr(
-          'Nei mesi dei fogli (gennaio 2025 – luglio 2026) è quello scritto nel foglio. Nei mesi dell’app è il costo del personale di quel giorno — ore effettive per i giorni passati, turni programmati per quelli a venire, alla paga in vigore — più l’extra deciso dall’admin, che si scrive toccando il minimo del giorno. Un giorno senza ore e senza extra non ha minimo.'
+          'Nei mesi dei fogli (gennaio 2025 – luglio 2026) è quello scritto nel foglio. Nei mesi dell’app è il costo del personale di quel giorno — ore effettive per i giorni passati, turni programmati per quelli a venire, alla paga in vigore — più l’extra deciso da un Livello A, che si scrive toccando il minimo del giorno. Un giorno senza ore e senza extra non ha minimo.'
         )}
       </Didascalia>
       <Didascalia>

@@ -28,6 +28,8 @@ const {
   decideNewOrderStaffPush,
   destinatariPush,
   terminaliDi,
+  senzaSospesi,
+  gruppiDiUid,
 } = require('./lib/push-core')
 const { staffAdmin } = require('./lib/staff-service')
 const { richiestaAI: richiestaAIsvc } = require('./lib/ai-service')
@@ -344,41 +346,57 @@ exports.notifyOrderUpdate = onDocumentUpdated({ ...OPTS, document: 'orders/{orde
   }
 })
 
+// La rubrica dei terminali, senza chi è sospeso (REQ-STAFF-022): si guarda
+// all'invio, sulle utenze vere, così vale anche per chi è stato sospeso prima
+// di questa versione e gli avvisi tornano da soli quando lo si riattiva.
+async function terminaliAttivi() {
+  const snap = await db.collection('staff_tokens').get()
+  const righe = snap.docs.map((d) => ({ id: d.id, uid: d.get('uid'), token: d.get('token'), device: d.get('device'), ref: d.ref }))
+  let utenze = { users: [] }
+  try {
+    for (const gruppo of gruppiDiUid(righe)) {
+      const r = await getAuth().getUsers(gruppo.map((uid) => ({ uid })))
+      utenze.users.push(...r.users)
+    }
+  } catch (e) {
+    console.error('[push staff] utenze non lette, si avvisano tutti:', e?.message || e)
+    utenze = null
+  }
+  return { registrati: righe.length, righe: senzaSospesi(righe, utenze) }
+}
+
 // Invia una push data-only a TUTTI i dispositivi staff registrati
 // (staff_tokens). La notifica vera (titolo/corpo/vibrazione) la costruisce il
 // service worker dal campo `kind`, così arriva anche ad app in background o
 // chiusa. Rimuove in automatico i token scaduti.
 async function pushToStaff({ kind, orderId, msg, url = '/bar', dispositivoOrigine = null }) {
-  const tokensSnap = await db.collection('staff_tokens').get()
+  const { registrati, righe } = await terminaliAttivi()
   // Chi avvisare lo decide destinatariPush (push-core, pura e provata):
   // tutti i terminali registrati, tranne quello da cui è partita la cosa
   // che si sta annunciando — chi ha battuto l'ordine, o chi ha appena
   // premuto «pronto», sa già di averlo fatto.
   const ammessi = new Set(
-    destinatariPush(
-      tokensSnap.docs.map((d) => ({ token: d.get('token'), device: d.get('device') })),
-      { dispositivoOrigine }
-    ).map((t) => t.token)
+    destinatariPush(righe, { dispositivoOrigine }).map((t) => t.token)
   )
-  const docs = tokensSnap.docs.filter((d) => ammessi.has(d.get('token')))
+  const docs = righe.filter((r) => ammessi.has(r.token))
   // A VOCE ALTA CHI SI E' AVVISATO. BUG-036 era invisibile dai log: la
   // funzione usciva in silenzio con zero destinatari, identica a una che
   // non era mai stata chiamata, e per scoprirlo e' servito leggere
   // `staff_tokens` a mano. Una riga sola dice se il messaggio e' partito
   // e a quanti terminali.
   if (docs.length === 0) {
-    console.log(`[push staff] ${kind}: nessun terminale da avvisare (${tokensSnap.size} registrati)`)
+    console.log(`[push staff] ${kind}: nessun terminale da avvisare (${registrati} registrati)`)
     return
   }
 
   const res = await getMessaging().sendEachForMulticast({
-    tokens: docs.map((d) => d.get('token')),
+    tokens: docs.map((r) => r.token),
     data: { kind, order_id: orderId, title: msg.title, body: msg.body, url },
     webpush: { headers: { Urgency: 'high', TTL: '600' } },
   })
 
   console.log(
-    `[push staff] ${kind}: inviata a ${docs.length}/${tokensSnap.size} terminali ` +
+    `[push staff] ${kind}: inviata a ${docs.length}/${registrati} terminali ` +
       `(ok ${res.successCount}, ko ${res.failureCount})`
   )
 
@@ -500,15 +518,14 @@ exports.notifyStaffCall = onDocumentCreated({ ...OPTS, document: 'staff_calls/{c
   const destinatari = destinatariChiamata(call, utenti)
   if (destinatari.length === 0) return
 
-  const tokensSnap = await db.collection('staff_tokens').get()
-  const righe = tokensSnap.docs.map((d) => ({ id: d.id, uid: d.get('uid'), token: d.get('token') }))
+  const { righe } = await terminaliAttivi()
   const suoi = new Set(destinatari.flatMap((uid) => terminaliDi(righe, uid)).map((r) => r.token))
-  const docs = tokensSnap.docs.filter((d) => suoi.has(d.get('token')))
+  const docs = righe.filter((r) => suoi.has(r.token))
   if (docs.length === 0) return
 
   try {
     const res = await getMessaging().sendEachForMulticast({
-      tokens: docs.map((d) => d.get('token')),
+      tokens: docs.map((r) => r.token),
       data: {
         kind: 'staff_call',
         title: msg.title,

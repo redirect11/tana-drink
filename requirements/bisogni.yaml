@@ -198,6 +198,8 @@ bisogni:
       - REQ-STAFF-004
       - REQ-STAFF-014
       - REQ-STAFF-020
+      - REQ-STAFF-021
+      - REQ-STAFF-022
       - REQ-SIC-001
       - REQ-DEV-015
     test_cases: []
@@ -508,6 +510,7 @@ bisogni:
       - REQ-TAVOLI-003
       - REQ-MAG-057
       - REQ-MAG-058
+      - REQ-MAG-059
       - REQ-LIC-019
     test_cases: []
 
@@ -613,5 +616,6 @@ bisogni:
     requisiti:
       - REQ-FLOTTA-034
       - REQ-FLOTTA-035
+      - REQ-FLOTTA-036
       - REQ-SIC-017
     test_cases: []

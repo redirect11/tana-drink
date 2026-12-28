@@ -155,7 +155,7 @@ export default function SettingsTab({ role = null }) {
       label: tr('Vista ordine'),
       nodo: (
             <div className="card settings-section">
-              <h3>{tr('Vista ordine (bartender)')}</h3>
+              <h3>{tr('Vista ordine (Livello B)')}</h3>
               <p className="muted" style={{ margin: '0 0 10px', fontSize: '0.85rem' }}>
                 {tr('Un prodotto toccato nella griglia aggiunge sempre una riga nuova al conto; la quantità si aumenta col + sulla riga.')}
               </p>
@@ -988,7 +988,7 @@ export default function SettingsTab({ role = null }) {
                   BUG-168). */}
               <h4>{tr('La vista del banco')}</h4>
               <p className="muted" style={{ margin: '0 0 10px', fontSize: '0.85rem' }}>
-                {tr('A chi ha il ruolo bartender la coda mostra le comande, una card per ticket, divise per stato di preparazione.')}{' '}
+                {tr('A chi ha il Livello B la coda mostra le comande, una card per ticket, divise per stato di preparazione.')}{' '}
                 {servizioOn
                   ? tr('Attiva.')
                   : tr('Non attiva: richiede «Segui la preparazione degli ordini», in Gestione preparazione.')}

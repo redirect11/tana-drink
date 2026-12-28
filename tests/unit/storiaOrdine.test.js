@@ -55,7 +55,7 @@ describe('storiaOrdine', () => {
       })
     )
     expect(s[1].tipo).toBe('annullato')
-    expect(s[1].chi).toBe('bartender')
+    expect(s[1].chi).toBe('Livello B')
     expect(s[1].dettaglio).toBe('Il cliente ha cambiato idea')
   })
 
@@ -224,7 +224,7 @@ describe('chi ha fatto la cosa', () => {
 
   it('il ruolo sta fra parentesi, se si sa', () => {
     expect(attore({ name: 'Flavio', email: 'f@tana.local', role: 'bartender' })).toBe(
-      'Flavio (bartender)'
+      'Flavio (Livello B)'
     )
   })
 
@@ -233,7 +233,7 @@ describe('chi ha fatto la cosa', () => {
   })
 
   it('sui conti vecchi resta il ruolo: è quello che c’era', () => {
-    expect(attore('bartender')).toBe('bartender')
+    expect(attore('bartender')).toBe('Livello B')
   })
 
   it('senza niente, niente', () => {
@@ -254,9 +254,9 @@ describe('chi ha fatto la cosa', () => {
       ],
     })
     expect(eventi.map((e) => e.chi)).toEqual([
-      'banco (admin)',
-      'banco (admin)',
-      'banco (admin)',
+      'banco (Livello A)',
+      'banco (Livello A)',
+      'banco (Livello A)',
     ])
   })
 })

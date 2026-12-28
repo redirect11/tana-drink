@@ -20,8 +20,8 @@ export default {
   '✓ Ripristinati {n} documenti.': '✓ Restored {n} documents.',
   '✓ Salvato': '✓ Saved',
   '✓ Scaricato {file} — {n} documenti.': '✓ Downloaded {file} — {n} documents.',
-  'A chi ha il ruolo bartender la coda mostra le comande, una card per ticket, divise per stato di preparazione.':
-    'For the bartender role the queue shows the tickets, one card for each ticket, grouped by preparation status.',
+  'A chi ha il Livello B la coda mostra le comande, una card per ticket, divise per stato di preparazione.':
+    'For Level B the queue shows the tickets, one card for each ticket, grouped by preparation status.',
   'A ogni incasso che non chiude il conto si stampa la ricevuta d’acconto. Segue la stampa automatica dello scontrino di questo terminale, qui sopra.':
     'Every payment that does not close the bill prints a deposit receipt. It follows this terminal’s automatic receipt printing, above.',
   'Abilita i gruppi': 'Enable groups',
@@ -68,8 +68,8 @@ export default {
     'Warnings and confirmations in text, messages, search fields.',
   'Backup del {data}': 'Backup of {data}',
   'Backup e ripristino': 'Backup and restore',
-  'Banco: admin e bartender. Sala: il personale di sala e gli ordini dal menù dei clienti.':
-    'Bar: admin and bartenders. Floor: floor staff and orders from the customer menu.',
+  'Banco: Livelli A e B. Sala: Livello C e gli ordini dal menù dei clienti.':
+    'Bar: Levels A and B. Floor: Level C and orders from the customer menu.',
   'Banco: coda e ordine': 'Bar: queue and order',
   'Calcolo del resto in contanti': 'Cash change calculation',
   'Cambia password': 'Change password',
@@ -244,7 +244,7 @@ export default {
     'The delivery mode of a new bill entered at the bar or on the floor. Pick-up removes the cover charge and service charge.',
   'Il prezzo reale di un drink è il costo al dettaglio dei suoi ingredienti, dal listino di magazzino; il prezzo consigliato è il prezzo reale per il ricarico, e resta modificabile. Il ricarico si imposta come moltiplicatore o come drink cost, l’incidenza del costo sul prezzo di vendita: ×3 corrisponde al 33,3%, ×5 al 20%.':
     'The real price of a drink is the retail cost of its ingredients, from the stock price list; the suggested price is the real price times the markup, and remains editable. The markup is set as a multiplier or as drink cost, the cost as a share of the selling price: ×3 corresponds to 33.3%, ×5 to 20%.',
-  'Il ripristino è riservato all’admin.': 'Restoring is reserved to the admin.',
+  'Il ripristino è riservato al Livello A.': 'Restoring is reserved to Level A.',
   'Il ripristino riscrive quello che c’è nel file e lascia stare il resto: non cancella nulla.':
     'Restoring overwrites what is in the file and leaves the rest untouched: nothing is deleted.',
   'Il tasto {icona} apre il POS su un ordine che nasce già nel gruppo.':
@@ -601,6 +601,6 @@ export default {
   Versione: 'Version',
   Visibili: 'Visible',
   'Vista ordine': 'Order view',
-  'Vista ordine (bartender)': 'Order view (bartender)',
+  'Vista ordine (Livello B)': 'Order view (Level B)',
   'Voci non disponibili': 'Unavailable items',
 }
