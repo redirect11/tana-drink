@@ -1985,11 +1985,11 @@ function CaricoForm({ item, onCancel, onConfirm }) {
   // trovava tre campi in piu' da capire. Sta dietro un interruttore: da
   // spento la scheda e' quella di sempre — quanti pezzi, e il prezzo.
   const [aColli, setAColli] = useState(false)
-  // Il lotto di quello che arriva (REQ-MAG-059): facoltativo, si completa
-  // anche dopo dalla scheda.
   // Quale lotto si rende: di partenza l'ultimo arrivato.
   const inGiacenza = lottiInGiacenza(item)
   const [lottoReso, setLottoReso] = useState(inGiacenza.at(-1)?.id ?? '')
+  // Il lotto di quello che arriva (REQ-MAG-059): facoltativo, si completa
+  // anche dopo dalla scheda.
   const [codiceLotto, setCodiceLotto] = useState('')
   const [scadenzaLotto, setScadenzaLotto] = useState('')
 
